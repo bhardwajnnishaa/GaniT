@@ -1350,6 +1350,21 @@ header.site .logo small[lang="sa"] { font-size: 1rem; margin-top: 4px; display: 
   svg.logo-mark { width: 48px; height: 48px; }
 }
 @media (max-width: 360px) { .logo b { font-size: 1.9rem; } }
+
+/* Wordmark G ANI T: big gold first and last letters, smaller capitals between */
+.logo b.wordmark {
+  display: flex;
+  align-items: baseline;
+  font-family: "Cinzel", "Playfair Display", Georgia, serif;
+  font-weight: 700;
+  line-height: .95;
+  letter-spacing: .04em;
+  font-size: 2.6rem;
+}
+.wordmark .wm-cap { color: #f6cf6a; font-size: 1em; text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.wordmark .wm-mid { color: #ffffff; font-size: .7em; letter-spacing: .1em; margin: 0 .04em; }
+@media (max-width: 640px) { .logo b.wordmark { font-size: 2.3rem; } }
+@media (max-width: 360px) { .logo b.wordmark { font-size: 2.05rem; } }
 </style>
 
   <header class="site">
@@ -2562,7 +2577,13 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   // ---------- boot: load paper files, then start ----------
   function boot() {
     var logo = document.getElementById("logo");
-    logo.innerHTML = LOGO_SVG + "<span><b>" + esc(SITE.name) + '</b><small lang="sa" title="' +
+    // Wordmark: large gold first and last letters, smaller capitals between (G ANI T).
+    var nm = String(SITE.name || "");
+    var mark = nm.length > 2
+      ? '<span class="wm-cap">' + esc(nm.charAt(0)) + '</span><span class="wm-mid">' + esc(nm.slice(1, -1)) +
+        '</span><span class="wm-cap">' + esc(nm.slice(-1)) + "</span>"
+      : esc(nm);
+    logo.innerHTML = LOGO_SVG + '<span><b class="wordmark" aria-label="' + esc(nm) + '">' + mark + '</b><small lang="sa" title="' +
       esc(SITE.taglineMeaning || "") + '">' + esc(SITE.tagline) + "</small></span>";
     setupTheme();
     setupProtection();
