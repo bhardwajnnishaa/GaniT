@@ -1637,6 +1637,11 @@ svg.logo-mark { width: 70px; height: 70px; }
   svg.wordmark-svg { height: 70px; }
   svg.logo-mark { width: 44px; height: 44px; }
 }
+
+/* Plans by test type */
+.plan-opt .plan-what { font-size: .74rem; line-height: 1.25; color: var(--muted); text-align: center; margin-top: 2px; }
+.plan-opens { margin: 6px 0 0; }
+.price li.not { color: var(--muted); list-style: "–  "; }
 </style>
 
   <header class="site">
@@ -1695,7 +1700,8 @@ window.SITE = {
   ],
   faq: [
     { q: "Which tests are free?", a: "In the HPSC series, Sample Paper 01 and Quick Tests 01–05 are free, with full solutions." },
-    { q: "How do I unlock all tests?", a: "Choose a plan on the Unlock page: ₹99 for 1 month, ₹199 for 3 months or ₹499 for 6 months. Pay by UPI and send the payment screenshot on WhatsApp. You will receive a personal unlock code that opens every HPSC test on your device." },
+    { q: "What does each plan open?", a: "₹99 for 1 month opens the revision short tests. ₹199 for 3 months opens the revision short tests and the topic-wise tests. ₹499 for 6 months opens every HPSC test, including the full-length papers." },
+    { q: "How do I unlock tests?", a: "Choose a plan on the Unlock page and pay by UPI. Send the payment screenshot on WhatsApp. You will receive a personal unlock code for your plan." },
     { q: "When does my plan start and end?", a: "Your plan starts on the day you enter the unlock code. The Unlock page shows the date it ends. There is no auto-renewal; to continue, choose a plan again." },
     { q: "Is there negative marking?", a: "Yes. Full papers and topic tests follow the HPSC screening pattern: +1 for a correct answer and −0.25 for a wrong one. A question you leave blank scores 0." },
     { q: "What is concept mode?", a: "In revision short tests each statement is a separate option. You tick every correct one. You score only when all your ticks are right, which builds exact understanding." },
@@ -1712,10 +1718,11 @@ window.SITE = {
     freeTopic: 0,         // topic-wise tests open with the unlock code
     price: 99,            // lowest plan price, shown as "from ₹99"
     // Plans: each unlock code carries its plan (G1-, G3-, G6-); access runs from the day it is entered.
+    // kinds: which tests a plan opens (quick = revision short tests, topic = topic-wise, full = full-length papers).
     plans: [
-      { id: "1m", months: 1, price: 99, label: "1 month" },
-      { id: "3m", months: 3, price: 199, label: "3 months", tag: "Best value" },
-      { id: "6m", months: 6, price: 499, label: "6 months", tag: "Longest access" }
+      { id: "1m", months: 1, price: 99, label: "1 month", kinds: ["quick"] },
+      { id: "3m", months: 3, price: 199, label: "3 months", kinds: ["quick", "topic"] },
+      { id: "6m", months: 6, price: 499, label: "6 months", tag: "Complete", kinds: ["full", "quick", "topic"] }
     ],
     upiId: "9810288649@ptsbi",
     payeeName: "",        // name shown in the UPI app
@@ -2037,12 +2044,24 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     });
   }
 
-  // Plans: the plan is part of each unlock code (G1-, G3-, G6-). Codes issued
-  // before plans existed (GS-) give 6 months. Access runs from the day a code is entered.
-  var PLANS = ACCESS.plans || [{ id: "6m", months: 6, price: ACCESS.price, label: "6 months" }];
+  // Plans: the plan is part of each unlock code (G1-, G3-, G6-). Each plan opens some test
+  // types ("kinds": quick, topic, full) for some months, from the day the code is entered.
+  // Codes issued before plans existed (GS-) give 6 months of everything.
+  var KINDS = ["full", "quick", "topic"];
+  var KIND_NAME = { full: "full-length papers", quick: "revision short tests", topic: "topic-wise tests" };
+  var PLANS = (ACCESS.plans || [{ id: "6m", months: 6, price: ACCESS.price, label: "6 months" }]).map(function (x) {
+    x.kinds = x.kinds || KINDS; return x;
+  });
   var CODE_PLAN = { G1: "1m", G3: "3m", G6: "6m", GS: "6m" };
   function planById(id) { return PLANS.filter(function (x) { return x.id === id; })[0] || null; }
+  function planName(x) { return x.months + "-month"; }
   function lowestPrice() { return Math.min.apply(null, PLANS.map(function (x) { return x.price; })); }
+  // Cheapest plan that opens every kind in `kinds`.
+  function planFor(kinds) {
+    var ok = PLANS.filter(function (x) { return kinds.every(function (k) { return x.kinds.indexOf(k) !== -1; }); });
+    ok.sort(function (a, b) { return a.price - b.price; });
+    return ok[0] || PLANS[PLANS.length - 1];
+  }
 
   function addMonths(ts, m) {
     var d = new Date(ts), day = d.getDate();
@@ -2053,21 +2072,36 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   function fmtDate(ts) {
     return new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   }
-  // End of the paid period on this device (0 if never unlocked).
-  function accessUntil() {
+  // End of the paid period for one kind of test on this device (0 if never unlocked).
+  function untilFor(kind) {
     var rec = store("ts_unlock");
     if (!rec || !rec.at) return 0;
-    return rec.until || addMonths(rec.at, rec.months || 6);
+    if (rec.kinds) return rec.kinds[kind] || 0;
+    return rec.until || addMonths(rec.at, rec.months || 6);   // older record: every kind
+  }
+  // The latest end date over all kinds (0 if never unlocked).
+  function accessUntil() {
+    return Math.max.apply(null, KINDS.map(untilFor));
   }
 
-  function isUnlocked() {
+  function isUnlocked(kind) {
     if (SITE.publicDemo) return false;   // the public site holds no paid tests to unlock
-    return viewerIsOwner || Date.now() < accessUntil();
+    if (viewerIsOwner) return true;
+    var now = Date.now();
+    return kind ? now < untilFor(kind) : KINDS.every(function (k) { return now < untilFor(k); });
   }
 
   function canOpen(p) {
     if (p.stub) return false;
-    return !ACCESS.enabled || p.free || isUnlocked();
+    return !ACCESS.enabled || p.free || isUnlocked(p.kind || "full");
+  }
+
+  // What a plan opens, in words, e.g. "Revision short tests and topic-wise tests".
+  function planOpens(plan) {
+    var names = plan.kinds.slice().sort(function (a, b) { return KINDS.indexOf(a) - KINDS.indexOf(b); })
+      .map(function (k) { return KIND_NAME[k]; });
+    var t = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+    return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
   function normaliseCode(c) {
@@ -2095,30 +2129,35 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
 
   function viewUnlock(arg) {
     var hasUpi = !!ACCESS.upiId;
-    var plan = planById(arg) || planById(store("ts_plan")) || PLANS[PLANS.length - 1];
     var fromId = planById(arg) ? "" : arg;
+    var fromPaper = fromId ? papers.filter(function (p) { return p.id === fromId; })[0] : null;
+    var plan = planById(arg) || (fromPaper ? planFor([fromPaper.kind || "full"]) : null) ||
+      planById(store("ts_plan")) || PLANS[PLANS.length - 1];
     var locked = { full: 0, quick: 0, topic: 0 };
     papers.forEach(function (p) { if (!p.free) locked[p.kind || "full"]++; });
     var contact = [];
     if (ACCESS.whatsapp) contact.push("WhatsApp <b>" + esc(ACCESS.whatsapp) + "</b>");
     if (ACCESS.email) contact.push("email <b>" + esc(ACCESS.email) + "</b>");
-    var until = accessUntil();
-    var status = SITE.publicDemo ? "" : viewerIsOwner ? "" :
-      until > Date.now() ? '<p class="ok-note">All tests are open on this device until <b>' + fmtDate(until) + "</b>.</p>" :
+    var until = accessUntil(), now = Date.now();
+    var openNow = KINDS.filter(function (k) { return untilFor(k) > now; });
+    var status = SITE.publicDemo || viewerIsOwner ? "" :
+      openNow.length ? '<p class="ok-note">' + openNow.map(function (k) {
+        return KIND_NAME[k].charAt(0).toUpperCase() + KIND_NAME[k].slice(1) + " are open until <b>" + fmtDate(untilFor(k)) + "</b>.";
+      }).join("<br>") + "</p>" :
       until ? '<p class="bad-note">Your access ended on <b>' + fmtDate(until) + "</b>. Choose a plan to continue.</p>" : "";
 
     app.innerHTML = '<main><div class="wrap">' +
       '<a class="back" href="#/">&larr; All exams</a>' +
       '<div class="unlock"><div class="panel">' +
       '<div class="eyebrow">Full access</div>' +
-      "<h2>Unlock all tests from &#8377;" + lowestPrice() + "</h2>" +
-      "<p>Every plan opens <b>" + locked.full + " full-length papers</b>, <b>" + locked.quick +
-      " revision short tests</b> and <b>" + locked.topic + " topic-wise tests</b>, with every solution.</p>" +
+      "<h2>Plans from &#8377;" + lowestPrice() + "</h2>" +
+      '<p class="plan-opens js-opens">' + planOpensLine(plan) + "</p>" +
       status +
       '<div class="plan-pick" role="radiogroup" aria-label="Choose a plan">' + PLANS.map(function (x) {
         return '<button type="button" role="radio" class="plan-opt' + (x.id === plan.id ? " on" : "") + '" data-plan="' + esc(x.id) +
           '" aria-checked="' + (x.id === plan.id) + '">' + (x.tag ? '<span class="plan-tag">' + esc(x.tag) + "</span>" : "") +
-          "<b>" + esc(x.label) + '</b><span class="plan-price">&#8377;' + esc(x.price) + "</span></button>";
+          "<b>" + esc(x.label) + '</b><span class="plan-price">&#8377;' + esc(x.price) + '</span><span class="plan-what">' +
+          esc(x.kinds.length === KINDS.length ? "All tests" : planOpens(x)) + "</span></button>";
       }).join("") + "</div>" +
       '<ol class="steps">' +
       '<li><b>Pay <span class="js-amt">&#8377;' + esc(plan.price) + "</span></b> by UPI using the QR code or UPI ID.</li>" +
@@ -2149,6 +2188,14 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         : '<p class="hint">Payment details will appear here soon.</p>') +
       "</div></div></div></main>";
 
+    function planOpensLine(x) {
+      var parts = x.kinds.slice().sort(function (a, b) { return KINDS.indexOf(a) - KINDS.indexOf(b); })
+        .map(function (k) { return "<b>" + locked[k] + " " + KIND_NAME[k] + "</b>"; });
+      var list = parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0];
+      return "The <b>" + planName(x) + "</b> plan opens " + list + ", with every solution." +
+        (x.kinds.indexOf("full") === -1 ? " Full-length papers open with the " +
+        planName(planFor(["full"])) + " plan (&#8377;" + esc(planFor(["full"]).price) + ")." : "");
+    }
     function drawQR() {
       var box = document.getElementById("qr");
       if (!hasUpi || !window.QRCode || !box) return;
@@ -2170,6 +2217,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         });
         Array.prototype.forEach.call(app.querySelectorAll(".js-amt"), function (el) { el.innerHTML = "&#8377;" + esc(plan.price); });
         Array.prototype.forEach.call(app.querySelectorAll(".js-plan"), function (el) { el.textContent = "for " + plan.label; });
+        Array.prototype.forEach.call(app.querySelectorAll(".js-opens"), function (el) { el.innerHTML = planOpensLine(plan); });
         var wa = document.getElementById("wa-pay"); if (wa) wa.href = waLink("pay", plan);
         var pa = document.getElementById("pay-app"); if (pa) pa.href = upiLink(plan);
         drawQR();
@@ -2196,24 +2244,30 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
           return;
         }
         var key = h.slice(0, 12), used = store("ts_used") || {};
-        var now = Date.now(), months = (planById(CODE_PLAN[code.slice(0, 2)]) || { months: 6 }).months;
-        var end;
-        if (used[key]) {
+        var now = Date.now(), cplan = planById(CODE_PLAN[code.slice(0, 2)]) || { months: 6, kinds: KINDS, label: "6 months" };
+        var months = cplan.months;
+        var kinds = {}, ends = used[key];
+        KINDS.forEach(function (k) { kinds[k] = untilFor(k); });
+        if (ends) {
           // A code gives its period once; entering it again does not restart it.
-          end = used[key];
-          if (end <= now) {
-            msg.textContent = "This code's period ended on " + fmtDate(end) + ". Please choose a plan to renew.";
+          if (typeof ends === "number") { var e0 = ends; ends = {}; cplan.kinds.forEach(function (k) { ends[k] = e0; }); }
+          var last = Math.max.apply(null, Object.keys(ends).map(function (k) { return ends[k]; }));
+          if (last <= now) {
+            msg.textContent = "This code's period ended on " + fmtDate(last) + ". Please choose a plan to renew.";
             msg.classList.add("bad");
             return;
           }
         } else {
-          // A new code adds its months after any period that is still running.
-          end = addMonths(Math.max(now, accessUntil()), months);
-          used[key] = end;
+          // A new code adds its months to each of its tests, after any period still running for them.
+          ends = {};
+          cplan.kinds.forEach(function (k) { ends[k] = addMonths(Math.max(now, untilFor(k)), months); });
+          used[key] = ends;
           store("ts_used", used);
         }
-        if (end > accessUntil()) store("ts_unlock", { at: now, code: key, months: months, until: end });
-        msg.textContent = "Unlocked. All tests are open until " + fmtDate(accessUntil()) + ".";
+        Object.keys(ends).forEach(function (k) { kinds[k] = Math.max(kinds[k], ends[k]); });
+        store("ts_unlock", { at: now, code: key, kinds: kinds });
+        var end = Math.min.apply(null, cplan.kinds.map(function (k) { return kinds[k]; }));
+        msg.textContent = "Unlocked. " + planOpens(cplan) + " are open until " + fmtDate(end) + ".";
         msg.classList.add("good");
         setTimeout(function () { location.hash = fromId ? "#/instructions/" + fromId : "#/exam/" + (SITE.exams[0] || {}).id; }, 1200);
       }, function () {
@@ -2334,8 +2388,12 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
           var perMonth = Math.round(x.price / x.months);
           return '<div class="price' + (x.tag ? " featured" : "") + '">' + (x.tag ? '<span class="ribbon">' + esc(x.tag) + "</span>" : "") +
             "<h3>" + esc(x.label) + '</h3><div class="amount">&#8377;' + esc(x.price) + "</div>" +
-            '<p class="per-month">' + (x.months > 1 ? "&#8377;" + perMonth + " a month" : "Try everything for a month") + "</p><ul>" +
-            "<li>All " + papers.length + (statExam ? " " + esc(statExam.short || statExam.id.toUpperCase()) : "") + " tests</li><li>Full-length, revision and topic-wise series</li>" +
+            '<p class="per-month">' + (x.months > 1 ? "&#8377;" + perMonth + " a month" : "Valid for 1 month") + "</p><ul>" +
+            x.kinds.slice().sort(function (a, b) { return KINDS.indexOf(a) - KINDS.indexOf(b); }).map(function (k) {
+              var n = papers.filter(function (p) { return (p.kind || "full") === k; }).length;
+              return "<li>" + n + " " + KIND_NAME[k] + "</li>";
+            }).join("") +
+            (x.kinds.indexOf("full") === -1 ? '<li class="not">No full-length papers</li>' : "") +
             "<li>Every solution with shortcuts</li></ul>" +
             '<a class="btn ' + (x.tag ? "btn-mark" : "btn-ghost") + '" href="#/unlock/' + esc(x.id) + '">Choose ' + esc(x.label) + "</a></div>";
         }).join("") +
@@ -2497,11 +2555,20 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
 
   function accessBars(list) {
     var html = "";
-    if (ACCESS.enabled && list.length && !isUnlocked()) {
-      html += '<div class="unlock-bar"><div><b>' + list.filter(function (p) { return p.free; }).length +
-        " free tests.</b> Unlock all " + list.length + " tests with full solutions from &#8377;" + lowestPrice() + "." +
-        (accessUntil() && !SITE.publicDemo ? " Your access ended on " + fmtDate(accessUntil()) + "." : "") + "</div>" +
-        '<a class="btn btn-mark" href="#/unlock">Unlock all</a></div>';
+    var locked = list.filter(function (p) { return !canOpen(p); });
+    if (ACCESS.enabled && locked.length && !viewerIsOwner) {
+      var kinds = [];
+      locked.forEach(function (p) { var k = p.kind || "full"; if (kinds.indexOf(k) === -1) kinds.push(k); });
+      var all = planFor(kinds);
+      var from = Math.min.apply(null, kinds.map(function (k) { return planFor([k]).price; }));
+      var ended = !SITE.publicDemo && accessUntil() && accessUntil() < Date.now();
+      var nf = list.filter(function (p) { return p.free; }).length;
+      html += '<div class="unlock-bar"><div><b>' + nf + (nf === 1 ? " free test." : " free tests.") + "</b> " +
+        (from < all.price
+          ? "Plans start at &#8377;" + from + "; every test opens with the " + planName(all) + " plan (&#8377;" + esc(all.price) + ")."
+          : "The other " + locked.length + " open with the " + planName(all) + " plan (&#8377;" + esc(all.price) + "), with full solutions.") +
+        (ended ? " Your access ended on " + fmtDate(accessUntil()) + "." : "") + "</div>" +
+        '<a class="btn btn-mark" href="#/unlock/' + esc((from < all.price ? planFor([kinds[0]]) : all).id) + '">Unlock</a></div>';
     }
     if (viewerIsOwner && ACCESS.enabled) {
       html += '<div class="unlock-bar owner"><div><b>Owner view:</b> every test is open for you. Students see the free tests only until they unlock.</div></div>';
@@ -2544,7 +2611,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var html = '<main><div class="wrap">' +
       '<a class="back" href="#/exam/' + esc(examId) + '">&larr; ' + esc(e.name) + "</a>" +
       '<div class="page-head"><h1>' + info.name + "</h1><p>" + info.text + "</p></div>" +
-      accessBars(papersOf(examId));
+      accessBars(items);
     if (kind === "topic") {
       html += '<div class="topic-grid">' + topicsOf(examId).map(function (t) {
         var tests = items.filter(function (p) { return p.topicSlug === t.slug; });
@@ -2575,7 +2642,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       '<a class="back" href="#/series/' + esc(examId) + '/topic">&larr; Topic-wise Test Series</a>' +
       '<div class="page-head topic-head"><span class="topic-sym" aria-hidden="true">' + t.symbol + "</span><div><h1>" + esc(t.full || t.name) +
       "</h1><p>" + items.length + " tests &middot; " + qs + " questions &middot; from easier to harder</p></div></div>" +
-      accessBars(papersOf(examId)) +
+      accessBars(items) +
       '<div class="paper-list">' + items.map(paperRow).join("") + "</div></div></main>";
   }
 
@@ -2586,7 +2653,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         "<h3>" + esc(p.title) + ' <span class="badge lock">&#128274; Locked</span></h3>' +
         '<div class="meta num">' + totalQuestions(p) + " Qs &middot; " + maxMarks(p) +
         " marks &middot; " + p.durationMinutes + " min</div>" +
-        '</div><div class="actions"><a class="btn btn-mark" href="#/unlock">Unlock</a></div></div>';
+        '</div><div class="actions"><a class="btn btn-mark" href="#/unlock/' + esc(planFor([p.kind || "full"]).id) + '">Unlock</a></div></div>';
     }
     (function () {
       var last = store("ts_result_" + p.id);
