@@ -1411,7 +1411,7 @@ window.SITE = {
   features: [
     { symbol: "&#931;", title: "The real exam pattern", text: "Full papers with the exam timer, (A)–(D) options and −0.25 negative marking, exactly as in the hall." },
     { symbol: "&#10003;", title: "Concept mode", text: "Revision tests ask you to tick every correct statement, so you learn why each one is true or false." },
-    { symbol: "&#8721;", title: "Topic-wise practice", text: "Eleven subjects from Real Analysis to Statistics, each from easier to harder questions." },
+    { symbol: "&#8721;", title: "Topic-wise practice", text: "Practise one subject at a time, from Real Analysis to Statistics, moving from easier to harder questions." },
     { symbol: "&#8658;", title: "Shortcut and full solution", text: "Every question has a quick shortcut and a step-by-step detailed solution." },
     { symbol: "&#963;", title: "Know your weak areas", text: "Each result shows your accuracy subject by subject, so you know exactly what to revise next." },
     { symbol: "&#8734;", title: "Formula of the day", text: "A new key result every day from the papers, to keep your revision going." }
@@ -1890,7 +1890,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       });
     });
     var nQuestions = Object.keys(allQs).length;
-    var nSubjects = Object.keys(subjects).length;
+    var kindCount = function (k) { return papers.filter(function (p) { return (p.kind || "full") === k; }).length; };
     var firstFree = papers.filter(function (p) { return p.free; })[0] || papers[0];
     var freeFull = papers.filter(function (p) { return p.free && (p.kind || "full") === "full"; })[0];
     var freeQuick = papers.filter(function (p) { return p.free && p.kind === "quick"; })[0];
@@ -1922,9 +1922,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     if (nQuestions) {
       html += '<section class="stats-band" aria-label="What is inside">' +
         statTile(nQuestions.toLocaleString("en-IN"), "solved questions") +
-        statTile(papers.length, "tests") +
-        statTile(nSubjects, "subjects") +
-        statTile(nQuestions ? "100%" : "", "with worked solutions") +
+        statTile(kindCount("full"), "full-length papers") +
+        statTile(kindCount("quick"), "revision tests") +
+        statTile(kindCount("topic"), "topic-wise tests") +
         "</section>";
     }
 
