@@ -1642,6 +1642,31 @@ svg.logo-mark { width: 70px; height: 70px; }
 .plan-opt .plan-what { font-size: .74rem; line-height: 1.25; color: var(--muted); text-align: center; margin-top: 2px; }
 .plan-opens { margin: 6px 0 0; }
 .price li.not { color: var(--muted); list-style: "–  "; }
+
+/* ---------- Online mode: sign-in, account, payment ---------- */
+.head-actions a.acct-btn { display: inline-flex; align-items: center; gap: 6px; }
+.signin, .account { max-width: 560px; margin: 24px auto; }
+.phone-in { display: flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.phone-in span { padding: 10px 12px; background: var(--surface-2); color: var(--ink); font-weight: 700; }
+.phone-in input { border: 0; flex: 1; min-width: 0; font-size: 1.05rem; padding: 10px 12px; background: transparent; color: var(--ink); }
+#otp { letter-spacing: .4em; font-size: 1.2rem; }
+.plan-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; }
+.plan-table td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
+.unlock.online { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+.pay-btn { width: 100%; justify-content: center; margin-top: 14px; }
+.admin-box { margin-top: 20px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.admin-box .code-row { flex-wrap: wrap; }
+.loading-panel { text-align: center; padding: 40px 20px; }
+@media (max-width: 640px) {
+  .head-actions a.acct-btn { padding: 8px 10px; }
+  .head-actions a.acct-btn span { display: none; }
+  html.online-mode svg.wordmark-svg { height: 66px; }
+  html.online-mode svg.logo-mark { width: 46px; height: 46px; }
+}
+@media (max-width: 360px) {
+  html.online-mode svg.wordmark-svg { height: 54px; }
+  html.online-mode svg.logo-mark { width: 40px; height: 40px; }
+}
 </style>
 
   <header class="site">
@@ -1728,6 +1753,15 @@ window.SITE = {
     payeeName: "",        // name shown in the UPI app
     whatsapp: "+91 99992 26964", // where students send the payment screenshot
     email: ""
+  },
+
+  // Online mode (Firebase): phone sign-in, Razorpay payments, paid tests served by the server.
+  // Paste the web-app settings from Firebase console > Project settings > Your apps. These
+  // values are public by design; the server rules and functions keep the tests safe.
+  online: {
+    siteUrl: "",            // the live site, e.g. "https://ganit.in" (the Android app opens it)
+    region: "asia-south1",
+    firebase: { apiKey: "", authDomain: "", projectId: "", appId: "" }
   },
 
   // Blocks copy, paste, right-click, printing and saving; hides questions when the
@@ -1845,6 +1879,7 @@ window.SITE = {
 };
 </script>
 <script>window.ACCESS_HASHES = []; window.SITE.publicDemo = true;</script>
+
 <script>window.PAPER_FILES = [];
 window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } };</script>
 <script>(function () {
@@ -2074,6 +2109,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   }
   // End of the paid period for one kind of test on this device (0 if never unlocked).
   function untilFor(kind) {
+    if (ONLINE) return (ACCT.kinds && ACCT.kinds[kind]) || 0;   // dates from the server
     var rec = store("ts_unlock");
     if (!rec || !rec.at) return 0;
     if (rec.kinds) return rec.kinds[kind] || 0;
@@ -2092,7 +2128,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   }
 
   function canOpen(p) {
-    if (p.stub) return false;
+    if (p.stub) return !!ONLINE && isUnlocked(p.kind || "full");   // fetched from the server on opening
     return !ACCESS.enabled || p.free || isUnlocked(p.kind || "full");
   }
 
@@ -2128,7 +2164,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   }
 
   function viewUnlock(arg) {
-    var hasUpi = !!ACCESS.upiId;
+    if (ONLINE) return viewUnlockOnline(arg);
+    // The free-only page takes no payments: plans are bought on the live site after signing in.
+    var hasUpi = !!ACCESS.upiId && !SITE.publicDemo;
     var fromId = planById(arg) ? "" : arg;
     var fromPaper = fromId ? papers.filter(function (p) { return p.id === fromId; })[0] : null;
     var plan = planById(arg) || (fromPaper ? planFor([fromPaper.kind || "full"]) : null) ||
@@ -2159,18 +2197,17 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
           "<b>" + esc(x.label) + '</b><span class="plan-price">&#8377;' + esc(x.price) + '</span><span class="plan-what">' +
           esc(x.kinds.length === KINDS.length ? "All tests" : planOpens(x)) + "</span></button>";
       }).join("") + "</div>" +
-      '<ol class="steps">' +
+      (SITE.publicDemo ? "" : '<ol class="steps">' +
       '<li><b>Pay <span class="js-amt">&#8377;' + esc(plan.price) + "</span></b> by UPI using the QR code or UPI ID.</li>" +
       "<li><b>Send the payment screenshot</b> and your name" + (contact.length ? " on " + contact.join(" or ") : "") + "." +
       (ACCESS.whatsapp ? '<br><a class="btn btn-wa btn-sm" id="wa-pay" href="' + waLink("pay", plan) + '" target="_blank" rel="noopener">' +
         WA_ICON + "<span>Send screenshot on WhatsApp</span></a>" : "") + "</li>" +
+      "<li><b>Enter the unlock code</b> you receive below. Your plan starts on that day.</li>" +
+      "</ol>") +
       (SITE.publicDemo
-        ? "<li><b>Receive the Ganit app</b> and your personal unlock code on WhatsApp.</li>"
-        : "<li><b>Enter the unlock code</b> you receive below. Your plan starts on that day.</li>") +
-      "</ol>" +
-      (SITE.publicDemo
-        ? '<p class="demo-note"><b>Full access is given in the Ganit app.</b> After your payment is confirmed on WhatsApp, ' +
-          "we will send you the app and your personal unlock code.</p>"
+        ? '<p class="demo-note"><b>Plans are bought online.</b> ' + (SITE.online && SITE.online.siteUrl
+            ? 'Open <a href="' + esc(SITE.online.siteUrl) + '">' + esc(SITE.online.siteUrl.replace(/^https?:\/\//, "")) + "</a>, "
+            : "Connect to the internet, ") + "sign in with your mobile number and choose a plan.</p>"
         : '<div class="code-row"><label for="code">Unlock code</label>' +
       '<input id="code" type="text" inputmode="text" autocomplete="off" placeholder="G1-XXXX-XXXX" maxlength="14">' +
       '<button class="btn btn-primary" id="unlock-btn" type="button">Unlock</button></div>' +
@@ -2185,6 +2222,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
           '<button class="btn btn-ghost" id="copy-upi" type="button">Copy UPI ID</button>' +
           (ACCESS.payeeName ? '<p class="payee">Paying ' + esc(ACCESS.payeeName) + "</p>" : "") +
           '<p class="hint">Scan with GPay, PhonePe, Paytm or any UPI app.</p>'
+        : SITE.publicDemo ? '<p class="hint">Payments are taken securely on the live site, by UPI, card or net banking.</p>'
         : '<p class="hint">Payment details will appear here soon.</p>') +
       "</div></div></div></main>";
 
@@ -2676,6 +2714,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var p = paperById(paperId);
     if (!p) return notFound();
     if (!canOpen(p)) return viewUnlock(p.id);
+    if (p.stub) return loadFull(p, function () { viewInstructions(paperId); });
     var s = examOf(p);
     var rows = p.sections.map(function (sec) {
       return "<tr><td>" + esc(sec.name) + "</td><td>" + sec.questions.length + "</td><td>" +
@@ -2726,6 +2765,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var p = paperById(paperId);
     if (!p) return notFound();
     if (!canOpen(p)) return viewUnlock(p.id);
+    if (p.stub) return loadFull(p, function () { viewTest(paperId); });
     var key = "ts_attempt_" + p.id;
     var st = store(key);
     if (!st) {
@@ -2897,6 +2937,10 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   function viewResult(paperId) {
     var p = paperById(paperId);
     if (!p) return notFound();
+    if (p.stub) {
+      if (!canOpen(p)) return viewUnlock(p.id);
+      return loadFull(p, function () { viewResult(paperId); });
+    }
     var res = store("ts_result_" + p.id);
     if (!res) { location.hash = "#/instructions/" + p.id; return; }
     var s = examOf(p);
@@ -2998,6 +3042,8 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     else if (view === "test") viewTest(arg);
     else if (view === "result") viewResult(arg);
     else if (view === "unlock") viewUnlock(arg);
+    else if (view === "signin") viewSignIn(arg);
+    else if (view === "account") viewAccount();
     else if (view === "series") viewSeries(arg, decodeURIComponent(parts[2] || "full"));
     else if (view === "topic") viewTopic(arg, decodeURIComponent(parts[2] || ""));
     else notFound();
@@ -3013,6 +3059,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     logo.setAttribute("aria-label", nm + " home");
     setupTheme();
     setupProtection();
+    if (ONLINE) initOnline();
     // Footer: one line per entry.
     var lines = SITE.footerLines || [SITE.footer];
     document.getElementById("footer").innerHTML = lines.map(function (l) {
@@ -3122,6 +3169,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       mark.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
     }
     paintMark("");
+    PAINT_MARK = paintMark;
     if (window.claude && window.claude.use) {
       window.claude.use("user").then(function (user) {
         if (!user) return;
@@ -3131,6 +3179,262 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         return user.me().then(function (me) { if (me && me.name) paintMark(me.name); });
       }).catch(function () {});
     }
+  }
+
+  // ---------- online mode: phone sign-in, Razorpay payments, tests from the server ----------
+  // The page holds only the free tests. Paid tests are fetched from the server when a
+  // signed-in student with a plan opens them; the server checks the plan and the device.
+  var ONLINE = !!(SITE.onlineMode && window.firebase && SITE.online && SITE.online.firebase && SITE.online.firebase.apiKey);
+  var ACCT = { user: null, phone: "", kinds: {}, ready: false, admin: false };
+  var FB = null;
+  var PAINT_MARK = null;
+  var SIGNING_IN = false;
+
+  function initOnline() {
+    var app0 = window.firebase.initializeApp(SITE.online.firebase);
+    var auth = app0.auth();
+    var fns = app0.functions(SITE.online.region || "asia-south1");
+    if (SITE.online.emulator) {
+      auth.useEmulator("http://127.0.0.1:9099", { disableWarnings: true });
+      auth.settings.appVerificationDisabledForTesting = true;
+      fns.useEmulator("127.0.0.1", 5001);
+    }
+    FB = { auth: auth, fns: fns };
+    document.documentElement.classList.add("online-mode");
+    accountButton();
+    auth.onAuthStateChanged(function (user) {
+      ACCT.user = user;
+      if (!user) {
+        ACCT.phone = ""; ACCT.kinds = {}; ACCT.ready = true; ACCT.admin = false;
+        accountButton(); if (PAINT_MARK) PAINT_MARK("");
+        if (started) route();
+        return;
+      }
+      if (SIGNING_IN) return;   // the sign-in page finishes the job (startSession)
+      var saved = store("ts_session");
+      // No saved session (e.g. browser data cleared): make this phone the signed-in one.
+      var check = saved ? call("getMe", { session: saved }) :
+        call("startSession", { device: navigator.userAgent }).then(function (r) {
+          store("ts_session", r.session); return call("getMe", { session: r.session });
+        });
+      check.then(function (me) {
+        if (!me.sessionOk) return signedInElsewhere();
+        ACCT.phone = me.phone; ACCT.kinds = me.kinds || {}; ACCT.admin = !!me.admin; ACCT.ready = true;
+        accountButton(); if (PAINT_MARK) PAINT_MARK(me.phone);
+        if (started) route();
+      }).catch(function () { ACCT.ready = true; if (started) route(); });
+    });
+  }
+
+  function call(name, data) {
+    return FB.fns.httpsCallable(name)(data || {}).then(function (r) { return r.data; });
+  }
+
+  // Header button: "Sign in", or the student's account.
+  function accountButton() {
+    var box = document.querySelector(".head-actions");
+    if (!box) return;
+    var b = document.getElementById("acct-btn");
+    if (!b) {
+      b = document.createElement("a");
+      b.id = "acct-btn";
+      b.className = "btn btn-ghost acct-btn";
+      box.insertBefore(b, box.firstChild);
+    }
+    var signedIn = !!(ACCT.user && ACCT.phone);
+    b.href = signedIn ? "#/account" : "#/signin";
+    var icon = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="7" r="3.6" fill="currentColor"/><path d="M3 17.5c.8-3.4 3.6-5.3 7-5.3s6.2 1.9 7 5.3" fill="currentColor"/></svg>';
+    b.innerHTML = icon + "<span>" + (signedIn ? "Account" : "Sign in") + "</span>";
+    b.setAttribute("aria-label", signedIn ? "My account" : "Sign in");
+  }
+
+  function signedInElsewhere() {
+    store("ts_session", null);
+    FB.auth.signOut().then(function () {
+      notice("You signed in on another phone, so you were signed out here.");
+      setTimeout(function () { location.hash = "#/signin"; location.reload(); }, 1600);
+    });
+  }
+
+  // Fetch a paid test from the server, then show it.
+  function loadFull(p, done) {
+    if (!ONLINE || !ACCT.user) { location.hash = "#/signin/" + encodeURIComponent(location.hash.replace(/^#\/?/, "")); return; }
+    app.innerHTML = '<main><div class="wrap"><div class="panel loading-panel"><p>Opening ' + esc(p.title) + "&hellip;</p></div></div></main>";
+    call("getTest", { id: p.id, session: store("ts_session") }).then(function (r) {
+      var full = JSON.parse(r.json);
+      Object.keys(full).forEach(function (k) { p[k] = full[k]; });
+      delete p.stub;
+      done();
+    }).catch(function (err) {
+      var m = String((err && err.message) || "");
+      if (m.indexOf("signed-in-elsewhere") !== -1) return signedInElsewhere();
+      if (m.indexOf("plan-needed") !== -1) { ACCT.kinds[p.kind || "full"] = 0; return viewUnlock(p.id); }
+      app.innerHTML = '<main><div class="wrap"><div class="panel loading-panel"><p>' +
+        esc(m.replace(/\s*\[\d+\]$/, "") || "Could not open this test. Please check your internet and try again.") +
+        '</p><a class="btn btn-primary" href="#/">Back</a></div></div></main>';
+    });
+  }
+
+  // ---------- sign-in with phone number + OTP ----------
+  function viewSignIn(next) {
+    if (!ONLINE) { location.hash = "#/"; return; }
+    if (ACCT.user && ACCT.phone) { location.hash = "#/" + (next || "account"); return; }
+    app.innerHTML = '<main><div class="wrap"><div class="signin panel">' +
+      '<div class="eyebrow">Sign in</div><h2>Sign in with your mobile number</h2>' +
+      "<p>We send a one-time code (OTP) by SMS. Your plan stays with this number. One phone can be signed in at a time.</p>" +
+      '<div class="code-row" id="step-phone"><label for="phone">Mobile number</label>' +
+      '<div class="phone-in"><span>+91</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98765 43210"></div>' +
+      '<button class="btn btn-primary" id="send-otp" type="button">Send OTP</button></div>' +
+      '<div class="code-row" id="step-otp" hidden><label for="otp">Enter the 6-digit OTP</label>' +
+      '<input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------">' +
+      '<button class="btn btn-primary" id="verify-otp" type="button">Verify and sign in</button></div>' +
+      '<p class="code-msg" id="signin-msg" role="status"></p>' +
+      "</div></div></main>";
+    var msg = document.getElementById("signin-msg"), confirmRes = null, verifier = null;
+    function say(t, bad) { msg.textContent = t; msg.className = "code-msg " + (bad ? "bad" : "good"); }
+    document.getElementById("send-otp").onclick = function () {
+      var n = document.getElementById("phone").value.replace(/\D/g, "");
+      if (!/^[6-9]\d{9}$/.test(n)) return say("Enter your 10-digit mobile number.", true);
+      say("Sending OTP…");
+      try {
+        if (!verifier) verifier = new window.firebase.auth.RecaptchaVerifier("send-otp", { size: "invisible" });
+      } catch (e) { return say("Could not start sign-in. Please reload the page.", true); }
+      FB.auth.signInWithPhoneNumber("+91" + n, verifier).then(function (c) {
+        confirmRes = c;
+        document.getElementById("step-otp").hidden = false;
+        say("OTP sent to +91 " + n + ".");
+        document.getElementById("otp").focus();
+      }).catch(function (e) {
+        say(/too-many/.test(e.code || "") ? "Too many tries. Please wait a little and try again." : "Could not send the OTP. Check the number and try again.", true);
+      });
+    };
+    document.getElementById("verify-otp").onclick = function () {
+      var code = document.getElementById("otp").value.replace(/\D/g, "");
+      if (!confirmRes || code.length !== 6) return say("Enter the 6-digit OTP.", true);
+      say("Checking…");
+      SIGNING_IN = true;
+      confirmRes.confirm(code).then(function () {
+        return call("startSession", { device: navigator.userAgent });
+      }).then(function (r) {
+        store("ts_session", r.session);
+        SIGNING_IN = false;
+        ACCT.phone = r.phone; ACCT.kinds = r.kinds || {}; ACCT.ready = true; ACCT.user = FB.auth.currentUser;
+        call("getMe", { session: r.session }).then(function (me) { ACCT.admin = !!me.admin; }).catch(function () {});
+        accountButton(); if (PAINT_MARK) PAINT_MARK(r.phone);
+        say("Signed in.");
+        setTimeout(function () { location.hash = "#/" + (next || "account"); }, 500);
+      }).catch(function () { SIGNING_IN = false; say("That OTP is not right, or it has expired. Please try again.", true); });
+    };
+  }
+
+  // ---------- account ----------
+  function viewAccount() {
+    if (!ONLINE) { location.hash = "#/"; return; }
+    if (!ACCT.user) { location.hash = "#/signin/account"; return; }
+    var now = Date.now();
+    var rows = KINDS.map(function (k) {
+      var u = ACCT.kinds[k] || 0;
+      return "<tr><td>" + KIND_NAME[k].charAt(0).toUpperCase() + KIND_NAME[k].slice(1) + "</td><td>" +
+        (u > now ? '<span class="ok-note">Open until ' + fmtDate(u) + "</span>" : u ? "Ended on " + fmtDate(u) : "Not in your plan") + "</td></tr>";
+    }).join("");
+    app.innerHTML = '<main><div class="wrap"><div class="panel account">' +
+      '<div class="eyebrow">My account</div><h2>' + esc(ACCT.phone) + "</h2>" +
+      '<table class="plan-table"><tbody>' + rows + "</tbody></table>" +
+      '<p><a class="btn btn-mark" href="#/unlock">Choose a plan</a> <button class="btn btn-ghost" id="sign-out" type="button">Sign out</button></p>' +
+      '<p class="hint">Your plan is linked to this mobile number. Signing in on another phone signs this one out.</p>' +
+      (ACCT.admin ? '<div class="admin-box"><h3>Owner: give a plan by hand</h3>' +
+        '<div class="code-row"><input id="adm-phone" type="tel" placeholder="Student mobile number" maxlength="13">' +
+        '<select id="adm-plan">' + PLANS.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + " (&#8377;" + esc(x.price) + ")</option>"; }).join("") + "</select>" +
+        '<button class="btn btn-primary" id="adm-go" type="button">Give plan</button></div><p class="code-msg" id="adm-msg"></p></div>' : "") +
+      "</div></div></main>";
+    document.getElementById("sign-out").onclick = function () {
+      store("ts_session", null);
+      FB.auth.signOut().then(function () { location.hash = "#/"; location.reload(); });
+    };
+    var go = document.getElementById("adm-go");
+    if (go) go.onclick = function () {
+      var m = document.getElementById("adm-msg");
+      m.textContent = "Working…"; m.className = "code-msg";
+      call("adminGrant", { phone: document.getElementById("adm-phone").value, planId: document.getElementById("adm-plan").value })
+        .then(function (r) { m.textContent = "Done: plan given to " + r.phone + "."; m.className = "code-msg good"; })
+        .catch(function (e) { m.textContent = String((e && e.message) || "Could not give the plan.").replace(/\s*\[\d+\]$/, ""); m.className = "code-msg bad"; });
+    };
+  }
+
+  // ---------- choose a plan and pay (Razorpay) ----------
+  function viewUnlockOnline(arg) {
+    var fromId = planById(arg) ? "" : arg;
+    var fromPaper = fromId ? paperById(fromId) : null;
+    var plan = planById(arg) || (fromPaper ? planFor([fromPaper.kind || "full"]) : null) ||
+      planById(store("ts_plan")) || PLANS[PLANS.length - 1];
+    var counts = { full: 0, quick: 0, topic: 0 };
+    papers.forEach(function (p) { if (!p.free) counts[p.kind || "full"]++; });
+    function opensLine(x) {
+      var parts = x.kinds.slice().sort(function (a, b) { return KINDS.indexOf(a) - KINDS.indexOf(b); })
+        .map(function (k) { return "<b>" + counts[k] + " " + KIND_NAME[k] + "</b>"; });
+      var list = parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0];
+      return "The <b>" + planName(x) + "</b> plan opens " + list + ", with every solution." +
+        (x.kinds.indexOf("full") === -1 ? " Full-length papers open with the " + planName(planFor(["full"])) +
+        " plan (&#8377;" + esc(planFor(["full"]).price) + ")." : "");
+    }
+    var signedIn = !!(ACCT.user && ACCT.phone);
+    app.innerHTML = '<main><div class="wrap"><a class="back" href="#/">&larr; All exams</a>' +
+      '<div class="unlock online"><div class="panel">' +
+      '<div class="eyebrow">Choose a plan</div><h2>Plans from &#8377;' + lowestPrice() + "</h2>" +
+      '<p class="plan-opens js-opens">' + opensLine(plan) + "</p>" +
+      '<div class="plan-pick" role="radiogroup" aria-label="Choose a plan">' + PLANS.map(function (x) {
+        return '<button type="button" role="radio" class="plan-opt' + (x.id === plan.id ? " on" : "") + '" data-plan="' + esc(x.id) +
+          '" aria-checked="' + (x.id === plan.id) + '">' + (x.tag ? '<span class="plan-tag">' + esc(x.tag) + "</span>" : "") +
+          "<b>" + esc(x.label) + '</b><span class="plan-price">&#8377;' + esc(x.price) + '</span><span class="plan-what">' +
+          esc(x.kinds.length === KINDS.length ? "All tests" : planOpens(x)) + "</span></button>";
+      }).join("") + "</div>" +
+      (signedIn
+        ? '<button class="btn btn-mark btn-lg pay-btn" id="pay-btn" type="button">Pay <span class="js-amt">&#8377;' + esc(plan.price) + "</span> securely</button>" +
+          '<p class="hint">Signed in as ' + esc(ACCT.phone) + ". Pay by UPI, card or net banking. Your plan starts as soon as the payment is done.</p>"
+        : '<a class="btn btn-mark btn-lg pay-btn" href="#/signin/unlock%2F' + esc(plan.id) + '">Sign in to buy</a>' +
+          '<p class="hint">Sign in with your mobile number first. Your plan is linked to it.</p>') +
+      '<p class="code-msg" id="pay-msg" role="status"></p>' +
+      (ACCESS.whatsapp ? '<p class="hint">Trouble paying? <a href="' + waLink("help") + '" target="_blank" rel="noopener">Message us on WhatsApp</a>.</p>' : "") +
+      "</div></div></div></main>";
+    Array.prototype.forEach.call(app.querySelectorAll(".plan-opt"), function (b) {
+      b.onclick = function () {
+        plan = planById(b.getAttribute("data-plan"));
+        store("ts_plan", plan.id);
+        Array.prototype.forEach.call(app.querySelectorAll(".plan-opt"), function (o) {
+          o.classList.toggle("on", o === b); o.setAttribute("aria-checked", String(o === b));
+        });
+        Array.prototype.forEach.call(app.querySelectorAll(".js-amt"), function (el) { el.innerHTML = "&#8377;" + esc(plan.price); });
+        Array.prototype.forEach.call(app.querySelectorAll(".js-opens"), function (el) { el.innerHTML = opensLine(plan); });
+        var a = app.querySelector("a.pay-btn"); if (a) a.href = "#/signin/unlock%2F" + plan.id;
+      };
+    });
+    var payBtn = document.getElementById("pay-btn");
+    var msg = document.getElementById("pay-msg");
+    function say(t, bad) { msg.textContent = t; msg.className = "code-msg " + (bad ? "bad" : "good"); }
+    if (payBtn) payBtn.onclick = function () {
+      if (!window.Razorpay && !SITE.online.emulator) return say("The payment window could not load. Check your internet and try again.", true);
+      payBtn.disabled = true; say("Starting payment…");
+      call("createOrder", { planId: plan.id }).then(function (o) {
+        var finish = function (resp) {
+          say("Confirming your payment…");
+          return call("verifyPayment", { orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature })
+            .then(function (r) {
+              ACCT.kinds = r.kinds || ACCT.kinds;
+              say("Payment received. " + planOpens(plan) + " are now open.");
+              setTimeout(function () { location.hash = fromId ? "#/instructions/" + fromId : "#/exam/" + (SITE.exams[0] || {}).id; }, 1400);
+            });
+        };
+        if (SITE.online.emulator && window.__fakeRazorpay) return window.__fakeRazorpay(o).then(finish);
+        var rzp = new window.Razorpay({
+          key: o.keyId, order_id: o.orderId, amount: o.amount, currency: "INR",
+          name: SITE.name, description: o.label + " plan",
+          prefill: { contact: o.phone }, theme: { color: "#0c4a47" },
+          handler: function (resp) { finish(resp).catch(function () { say("Payment done but not yet confirmed. It will turn on within a few minutes; if not, message us on WhatsApp.", true); }); },
+          modal: { ondismiss: function () { payBtn.disabled = false; say("Payment cancelled.", true); } }
+        });
+        rzp.open();
+      }).catch(function (e) { payBtn.disabled = false; say(String((e && e.message) || "Payment could not start. Please try again.").replace(/\s*\[\d+\]$/, ""), true); });
+    };
   }
 
   function notice(msg) {
