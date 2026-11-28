@@ -1667,6 +1667,9 @@ svg.logo-mark { width: 70px; height: 70px; }
   html.online-mode svg.wordmark-svg { height: 54px; }
   html.online-mode svg.logo-mark { width: 40px; height: 40px; }
 }
+
+/* Maths symbols drawn as SVG (shown the same on every phone) */
+svg.msym { height: 1.2em; vertical-align: -0.3em; fill: currentColor; overflow: visible; display: inline-block; }
 </style>
 
   <header class="site">
@@ -1701,7 +1704,7 @@ window.SITE = {
     { text: "Mathematics is not a spectator sport.", author: "George Pólya" },
     { text: "If you aren’t struggling, you aren’t really learning.", author: "Jo Boaler" }
   ],
-  eyebrow: "IIT-JEE · CSIR NET · Assistant Professor",
+  eyebrow: "IIT-JEE · IIT JAM · CSIR NET · Assistant Professor",
   heading: "Practise like the exam. Think like a mathematician.",
   intro: "Exam-standard mathematics practice, from IIT-JEE to JRF and Assistant Professor. Take full papers in the real exam pattern. Sharpen your concepts with short tests. Learn from every solution, step by step.",
   footerLines: [
@@ -1731,7 +1734,7 @@ window.SITE = {
     { q: "Is there negative marking?", a: "Yes. Full papers and topic tests follow the HPSC screening pattern: +1 for a correct answer and −0.25 for a wrong one. A question you leave blank scores 0." },
     { q: "What is concept mode?", a: "In revision short tests each statement is a separate option. You tick every correct one. You score only when all your ticks are right, which builds exact understanding." },
     { q: "Is my progress saved?", a: "Yes. Answers are saved while you test, so you can close the page and resume. Scores and solutions stay on your device." },
-    { q: "Which exams are coming next?", a: "IIT-JEE, CSIR NET and the MPSC, RPSC and UPPSC Assistant Professor papers are planned. Their cards show “Papers coming soon” until they are ready." }
+    { q: "Which exams are coming next?", a: "IIT-JEE, IIT JAM, CSIR NET and the MPSC, RPSC and UPPSC Assistant Professor papers are planned. Their cards show “Papers coming soon” until they are ready." }
   ],
 
   // Paid access. Free tests are open to everyone; the rest open with an unlock
@@ -1842,6 +1845,14 @@ window.SITE = {
       symbol: "π",
       hue: "#a4561a",
       facts: ["JEE Main", "JEE Advanced"]
+    },
+    {
+      id: "iit-jam",
+      name: "IIT JAM Mathematics",
+      full: "Joint Admission Test for Masters — Mathematics (MA)",
+      symbol: "∮",
+      hue: "#3f5f7f",
+      facts: ["60 questions", "100 marks", "3 hours", "MCQ · MSQ · NAT"]
     },
     {
       id: "csir-net",
@@ -2353,9 +2364,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       "<p>" + esc(SITE.intro) + "</p>" +
       '<div class="hero-cta">' +
       (freeFull ? '<a class="btn btn-primary btn-lg" href="#/instructions/' + esc(freeFull.id) + '">' +
-        '<span class="cta-sym" aria-hidden="true">&#931;</span> Free full-length test</a>' : "") +
+        '<span class="cta-sym" aria-hidden="true">' + sym("&#931;") + '</span> Free full-length test</a>' : "") +
       (freeQuick ? '<a class="btn btn-primary btn-lg" href="#/instructions/' + esc(freeQuick.id) + '">' +
-        '<span class="cta-sym" aria-hidden="true">&#8634;</span> Free quick test</a>' : "") +
+        '<span class="cta-sym" aria-hidden="true">' + sym("&#8634;") + '</span> Free quick test</a>' : "") +
       "</div>" +
       "</div>" +
       formulaOfTheDay() +
@@ -2384,7 +2395,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       var label = [nFull ? nFull + " full" : "", nQuick ? nQuick + " short" : "", nTopic ? nTopic + " topic-wise" : ""]
         .filter(Boolean).join(" · ");
       html += '<article class="card' + (list.length ? "" : " soon-card") + '" style="--hue:' + esc(e.hue) + '">' +
-        '<div class="card-top"><div class="sym" aria-hidden="true">' + esc(e.symbol) + "</div>" +
+        '<div class="card-top"><div class="sym" aria-hidden="true">' + sym(esc(e.symbol)) + "</div>" +
         "<div><h3>" + esc(e.name) + '</h3><div class="sub">' + esc(e.full) + "</div></div></div>" +
         '<div class="facts">' + (e.facts || []).map(function (f) { return "<span>" + esc(f) + "</span>"; }).join("") +
         (label ? '<span class="facts-strong">' + label + " tests</span>" : "") + "</div>" +
@@ -2392,7 +2403,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         (list.length
           ? '<a class="btn btn-ghost" href="#/exam/' + esc(e.id) + '">All tests</a>' +
             '<a class="btn btn-primary" href="#/instructions/' + esc(list[0].id) + '">Start Test 1</a>'
-          : '<span class="soon"><span class="soon-sym" aria-hidden="true">&there4;</span> Papers coming soon</span>') +
+          : '<span class="soon"><span class="soon-sym" aria-hidden="true">' + sym("&there4;") + '</span> Papers coming soon</span>') +
         "</div></article>";
     });
     html += "</div></section>";
@@ -2401,7 +2412,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     if (SITE.features) {
       html += '<section class="home-section"><div class="section-title"><h2>Why students choose Ganit</h2></div>' +
         '<div class="feature-grid">' + SITE.features.map(function (f) {
-          return '<div class="feature"><span class="feature-sym" aria-hidden="true">' + f.symbol + "</span>" +
+          return '<div class="feature"><span class="feature-sym" aria-hidden="true">' + sym(f.symbol) + "</span>" +
             "<h3>" + esc(f.title) + "</h3><p>" + esc(f.text) + "</p></div>";
         }).join("") + "</div></section>";
     }
@@ -2630,7 +2641,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         var extra = x.kind === "topic" ? "one topic at a time" :
           "about " + totalQuestions(items[0]) + " Qs each";
         return '<a class="series" href="#/series/' + esc(examId) + "/" + x.kind + '">' +
-          '<span class="series-sym" aria-hidden="true">' + x.sym + "</span>" +
+          '<span class="series-sym" aria-hidden="true">' + sym(x.sym) + "</span>" +
           "<span class=\"series-body\"><b>" + x.name + "</b><span>" + x.text + "</span>" +
           '<span class="series-meta">' + items.length + " tests &middot; " + extra + "</span></span>" +
           '<span class="series-go" aria-hidden="true">&rarr;</span></a>';
@@ -2655,7 +2666,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         var tests = items.filter(function (p) { return p.topicSlug === t.slug; });
         var qs = tests.reduce(function (n, p) { return n + totalQuestions(p); }, 0);
         return '<a class="topic" href="#/topic/' + esc(examId) + "/" + esc(t.slug) + '">' +
-          '<span class="topic-sym" aria-hidden="true">' + t.symbol + "</span>" +
+          '<span class="topic-sym" aria-hidden="true">' + sym(t.symbol) + "</span>" +
           "<b>" + esc(t.name) + "</b>" +
           (t.full ? '<span class="topic-meta">' + esc(t.full.replace(/ \(.*\)$/, "").replace(/^Statistics — /, "")) + "</span>" : "") +
           '<span class="topic-meta">' + tests.length + (tests.length === 1 ? " test" : " tests") + " &middot; " + qs + " Qs</span></a>";
@@ -2678,7 +2689,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var qs = items.reduce(function (n, p) { return n + totalQuestions(p); }, 0);
     app.innerHTML = '<main><div class="wrap">' +
       '<a class="back" href="#/series/' + esc(examId) + '/topic">&larr; Topic-wise Test Series</a>' +
-      '<div class="page-head topic-head"><span class="topic-sym" aria-hidden="true">' + t.symbol + "</span><div><h1>" + esc(t.full || t.name) +
+      '<div class="page-head topic-head"><span class="topic-sym" aria-hidden="true">' + sym(t.symbol) + "</span><div><h1>" + esc(t.full || t.name) +
       "</h1><p>" + items.length + " tests &middot; " + qs + " questions &middot; from easier to harder</p></div></div>" +
       accessBars(items) +
       '<div class="paper-list">' + items.map(paperRow).join("") + "</div></div></main>";
@@ -3179,6 +3190,28 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         return user.me().then(function (me) { if (me && me.name) paintMark(me.name); });
       }).catch(function () {});
     }
+  }
+
+  // Maths symbols drawn as shapes, so they show on every phone (many phones have no font
+  // for signs such as the integers sign or nabla). Made by tools/logo/symbols.py:
+  // char -> [advance, path], 1000 units per em, baseline at y = 0.
+  var SYMS = {"∫": [274, "M8 268Q-6 268 -26 262Q-46 257 -52 252V248Q-50 242 -45 219Q-40 195 -38 184H-28Q5 218 34 218Q60 218 77 179Q94 141 94 81L91 -247Q91 -378 98 -511Q101 -563 125 -609Q149 -655 188 -685Q228 -714 262 -714Q274 -714 296 -709Q317 -704 325 -698V-694L316 -662L308 -630H298Q264 -664 236 -664Q210 -664 193 -626Q176 -587 176 -527L178 -264Q178 -229 176 -150Q174 -71 170 67Q167 121 142 167Q118 212 80 240Q42 268 8 268Z"], "π": [505, "M177 -418Q152 -109 147 -65Q142 -21 137 0H47V-22Q73 -48 83 -68Q94 -88 100 -116Q106 -144 110 -188L130 -418H65L42 -355H14L24 -459H490V-418H398V-104Q398 -73 410 -57Q421 -41 440 -41Q454 -41 480 -49V-17Q468 -7 448 1Q427 10 404 10Q317 10 317 -96V-418Z"], "∑": [713, "M406 -287V-268L134 130H351Q371 130 395 130Q418 129 443 129Q467 128 490 127Q513 126 532 126Q551 125 564 124Q578 123 583 122L611 11H643L634 213H45V177L327 -235L67 -616V-655H606V-483H574L554 -604Q507 -610 450 -610Q393 -610 382 -610L185 -611Z"], "∂": [494, "M453 -458Q453 -375 436 -283Q418 -190 383 -123Q348 -56 299 -21Q250 13 189 13Q115 13 74 -32Q33 -78 33 -162Q33 -238 67 -312Q102 -385 155 -422Q209 -459 275 -459Q321 -459 356 -435Q391 -411 407 -370H409L411 -427Q411 -538 375 -597Q338 -656 269 -656Q217 -656 158 -615L140 -631L191 -704Q230 -721 268 -721Q357 -721 405 -654Q453 -586 453 -458ZM397 -314Q388 -359 359 -388Q329 -418 291 -418Q247 -418 210 -384Q173 -351 150 -284Q126 -217 126 -149Q126 -88 151 -55Q177 -21 220 -21Q260 -21 296 -55Q332 -90 359 -159Q386 -228 397 -314Z"], "ℤ": [730, "M37 0V-69L472 -662H123V-553H56V-729H689V-660L259 -67H627V-169H694V0ZM551 -670 103 -59H180L623 -670Z"], "∇": [698, "M525 -649H116L321 -117ZM25 -729H667L388 0H304Z"], "∮": [521, "M236 -610Q240 -692 280 -725Q319 -757 355 -757Q393 -757 427 -723Q454 -696 464 -627L392 -620Q383 -684 355 -684Q321 -684 317 -598L310 -453Q358 -441 391 -404Q444 -344 444 -272Q444 -196 391 -142Q349 -101 292 -91L285 66Q281 147 241 181Q202 212 166 212Q128 212 94 178Q67 151 57 83L129 76Q138 139 166 139Q200 139 204 54L211 -95Q166 -107 130 -143Q77 -197 77 -272Q77 -349 131 -405Q171 -447 229 -456ZM296 -157Q326 -165 347 -188Q381 -223 381 -273Q381 -325 346 -359Q328 -377 307 -386ZM214 -161 225 -391Q195 -382 174 -360Q139 -324 139 -273Q139 -223 175 -188Q193 -170 214 -161Z"], "✓": [838, "M221 -319Q240 -319 250 -288Q270 -229 278 -229Q284 -229 291 -239Q428 -459 545 -595Q575 -630 641 -630Q657 -630 662 -627Q667 -624 667 -620Q667 -613 651 -593Q463 -366 302 -114Q291 -97 256 -97Q221 -97 214 -100Q198 -107 175 -174Q150 -249 150 -268Q150 -289 184 -308Q205 -319 221 -319Z"], "ℂ": [796, "M745 -208Q716 -95 642 -41Q567 14 441 14Q256 14 149 -88Q42 -189 42 -364Q42 -539 149 -640Q256 -742 441 -742Q506 -742 576 -727Q646 -711 725 -679V-500H663Q644 -592 594 -637Q543 -683 461 -683Q354 -683 303 -605Q251 -526 251 -364Q251 -201 303 -123Q354 -45 462 -45Q535 -45 581 -85Q627 -126 648 -208ZM259 -646Q221 -626 190 -598Q101 -513 101 -364Q101 -215 190 -130Q220 -102 259 -83L253 -90Q192 -184 192 -364Q192 -544 253 -637Z"], "⇒": [838, "M592 -527H597L801 -326V-321L597 -119H592L635 -198H57V-277H679L704 -323L679 -369H57V-448H635Z"], "∞": [713, "M675 -288Q675 -208 631 -153Q587 -99 521 -99Q418 -99 350 -228Q318 -166 278 -134Q238 -102 193 -102Q124 -102 81 -154Q38 -206 38 -291Q38 -374 81 -427Q125 -480 193 -480Q244 -480 288 -449Q331 -417 363 -354Q394 -415 432 -446Q471 -477 522 -477Q591 -477 633 -425Q675 -372 675 -288ZM531 -426Q492 -426 460 -392Q427 -357 396 -288Q425 -219 458 -185Q490 -150 532 -150Q579 -150 609 -189Q638 -228 638 -289Q638 -348 608 -387Q579 -426 531 -426ZM315 -291Q287 -359 255 -394Q222 -429 178 -429Q133 -429 104 -390Q75 -351 75 -290Q75 -229 103 -191Q132 -153 180 -153Q220 -153 252 -187Q285 -222 315 -291Z"], "Σ": [582, "M331 -365V-340L134 -83H262Q312 -83 384 -85Q456 -87 472 -91L500 -183H532L522 0H39V-36L253 -315L43 -616V-655H493V-498H460L440 -604Q385 -611 291 -611H161Z"], "σ": [539, "M496 -512H524L515 -418H373V-415Q418 -375 443 -323Q467 -270 467 -214Q467 -110 409 -50Q352 10 255 10Q156 10 97 -56Q38 -122 38 -231Q38 -338 108 -398Q177 -459 298 -459H469ZM260 -29Q315 -29 347 -78Q378 -127 378 -217Q378 -284 362 -336Q346 -389 317 -418Q225 -418 175 -367Q126 -317 126 -220Q126 -130 162 -79Q199 -29 260 -29Z"], "≈": [549, "M381 -347Q329 -347 261 -406Q225 -437 201 -451Q178 -465 159 -465Q122 -465 103 -438Q83 -412 77 -347H28Q37 -438 69 -477Q102 -515 159 -515Q187 -515 216 -501Q245 -487 281 -456Q323 -421 344 -409Q364 -397 381 -397Q415 -397 434 -423Q453 -448 462 -515H512Q504 -452 488 -418Q473 -384 447 -366Q421 -347 381 -347ZM381 -147Q329 -147 261 -206Q225 -237 201 -251Q178 -265 159 -265Q122 -265 103 -238Q83 -211 77 -147H28Q37 -238 69 -277Q102 -315 159 -315Q187 -315 216 -301Q245 -287 281 -256Q323 -221 344 -209Q364 -197 381 -197Q415 -197 434 -222Q453 -248 462 -315H512Q504 -251 488 -218Q473 -184 447 -166Q421 -147 381 -147Z"], "δ": [471, "M123 -580Q123 -635 164 -667Q206 -699 275 -699Q323 -699 396 -684V-583H373L352 -637Q326 -660 276 -660Q237 -660 216 -640Q195 -621 195 -587Q195 -561 216 -532Q237 -504 308 -447Q377 -390 406 -338Q434 -286 434 -220Q434 -112 383 -51Q332 10 237 10Q142 10 90 -43Q38 -96 38 -195Q38 -285 84 -344Q130 -404 217 -426Q164 -473 143 -508Q123 -543 123 -580ZM122 -191Q122 -113 152 -71Q182 -29 238 -29Q291 -29 320 -73Q349 -116 349 -206Q349 -264 328 -307Q307 -350 258 -391L246 -401Q179 -377 150 -325Q122 -273 122 -191Z"], "ε": [420, "M391 -34Q324 10 223 10Q134 10 86 -27Q39 -64 39 -131Q39 -176 68 -206Q98 -237 148 -247V-250Q58 -280 58 -354Q58 -409 109 -440Q160 -471 246 -471Q315 -471 377 -454L377 -358H354L326 -413Q312 -421 289 -427Q265 -433 243 -433Q194 -433 167 -411Q141 -390 141 -351Q141 -317 157 -295Q173 -272 201 -264Q220 -266 259 -268Q298 -270 311 -270H326V-223H311Q277 -223 192 -229Q158 -219 141 -195Q123 -170 123 -136Q123 -92 156 -66Q189 -41 247 -41Q281 -41 313 -46Q346 -51 391 -66Z"], "λ": [485, "M268 -373Q251 -327 111 0H26V-16L236 -481L214 -549Q179 -658 129 -658Q116 -658 102 -652L82 -612H58V-695Q92 -704 130 -704Q176 -704 204 -674Q232 -645 260 -562L423 -72Q431 -48 447 -38Q463 -27 479 -22V0H384Z"], "′": [219, "M73 -655H169L85 -420H49Z"], "↺": [838, "M230 -494Q204 -467 188 -429Q172 -392 172 -351Q172 -310 188 -273Q204 -235 230 -208Q257 -182 295 -166Q332 -150 373 -150Q414 -150 451 -166Q489 -182 516 -208Q542 -235 558 -273Q574 -310 574 -351Q574 -392 558 -429Q542 -467 516 -494L466 -311L462 -314L460 -601L464 -604L750 -603L754 -599L571 -549Q609 -512 631 -460Q653 -408 653 -351Q653 -294 631 -242Q609 -190 571 -153Q534 -115 482 -93Q430 -71 373 -71Q316 -71 264 -93Q212 -115 175 -153Q137 -190 115 -242Q93 -294 93 -351Q93 -408 115 -460Q137 -512 175 -549Z"], "F": [556, "M207 -294V-39L316 -26V0H35V-26L113 -39V-616L29 -629V-655H520V-498H488L472 -604Q417 -611 314 -611H207V-338H400L415 -416H445V-215H415L400 -294Z"], "G": [722, "M627 -34Q570 -16 509 -3Q448 10 378 10Q219 10 130 -76Q41 -162 41 -320Q41 -492 127 -577Q213 -662 380 -662Q499 -662 610 -633V-492H577L564 -573Q530 -597 483 -610Q436 -623 384 -623Q259 -623 201 -549Q143 -474 143 -321Q143 -177 203 -102Q262 -28 379 -28Q420 -28 465 -38Q510 -47 533 -61V-247L449 -260V-286H691V-260L627 -247Z"], "y": [500, "M97 216Q59 216 22 207V108H45L61 155Q76 166 103 166Q128 166 150 151Q171 137 189 108Q207 79 234 5L59 -425L12 -437V-459H225V-437L153 -424L277 -103L397 -425L325 -437V-459H496V-437L448 -427L269 29Q237 109 214 145Q190 180 162 198Q134 216 97 216Z"], "∴": [636, "M59 -224H162V-100H59ZM474 -224H577V-100H474ZM267 -604H370V-480H267Z"]};
+  var ENT = { epsilon: "\u03b5", lambda: "\u03bb", part: "\u2202", "int": "\u222b", delta: "\u03b4", sigma: "\u03c3",
+    asymp: "\u2248", prime: "\u2032", there4: "\u2234", pi: "\u03c0", infin: "\u221e", amp: "&", lt: "<", gt: ">", quot: '"' };
+  function decodeEnt(h) {
+    return String(h).replace(/&(#x?[0-9a-f]+|[a-z][a-z0-9]*);/gi, function (m, e) {
+      if (e[0] === "#") return String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+      return ENT[e] || m;
+    });
+  }
+  // Returns the symbol as inline SVG when every character is known; otherwise the original HTML.
+  function sym(html) {
+    var t = Array.from(decodeEnt(html));
+    if (!t.length || !t.every(function (c) { return SYMS[c]; })) return html;
+    return t.map(function (c) {
+      var g = SYMS[c];
+      return '<svg class="msym" viewBox="0 -900 ' + g[0] + ' 1200" style="width:' + (g[0] / 1000).toFixed(3) + 'em" aria-hidden="true"><path d="' + g[1] + '"/></svg>';
+    }).join("");
   }
 
   // ---------- online mode: phone sign-in, Razorpay payments, tests from the server ----------
