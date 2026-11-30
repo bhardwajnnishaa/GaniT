@@ -1696,6 +1696,29 @@ svg.logo-mark, html.online-mode svg.logo-mark { width: 62px; height: 62px; }
 .weight-note { font-size: .88rem; color: var(--muted); margin: 4px 0 14px; line-height: 1.5; }
 .size-pick > span { flex-basis: 100%; }
 .size-pick .size-opt { flex: 1 1 0; max-width: 140px; }
+
+/* ---------- Parts with different rules (CSIR NET Part B / Part C) ---------- */
+.part-rule { border-radius: 10px; padding: 10px 12px; margin: -2px 0 14px; font-size: .95rem; line-height: 1.45; border-left: 5px solid; }
+.part-rule .part-name { display: inline-block; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; padding: 1px 8px; border-radius: 6px; margin-right: 6px; color: #fff; }
+.part-rule .part-marks { display: block; font-size: .85rem; margin-top: 3px; opacity: .9; }
+.rule-single.part-rule { background: #e8f1fb; border-color: #2a64a8; color: #11335c; }
+.rule-single .part-name { background: #2a64a8; }
+.rule-multi.part-rule { background: #f3ecfb; border-color: #6e52a1; color: #34215a; }
+.rule-multi .part-name { background: #6e52a1; }
+[data-theme="dark"] .rule-single.part-rule { background: #13263d; color: #d6e6fa; }
+[data-theme="dark"] .rule-multi.part-rule { background: #261c38; color: #e8dcfa; }
+.tab .tab-rule { display: block; font-size: .7rem; font-weight: 600; opacity: .85; letter-spacing: 0; }
+.tab.rule-single { border-left: 4px solid #2a64a8; }
+.tab.rule-multi { border-left: 4px solid #6e52a1; }
+.opts-multi .opt input { width: 20px; height: 20px; accent-color: #6e52a1; }
+.opts-single .opt input { width: 19px; height: 19px; accent-color: #2a64a8; }
+.opts-multi .opt.sel { border-color: #6e52a1; background: #f3ecfb; }
+[data-theme="dark"] .opts-multi .opt.sel { background: #261c38; }
+.sol-rule { font: 700 .75rem var(--f-body); padding: 2px 8px; border-radius: 6px; color: #fff; vertical-align: middle; margin-left: 6px; }
+.sol-rule.rule-single { background: #2a64a8; }
+.sol-rule.rule-multi { background: #6e52a1; }
+li.rule-single-li::marker { color: #2a64a8; }
+li.rule-multi-li::marker { color: #6e52a1; }
 </style>
 
   <header class="site">
@@ -2070,6 +2093,21 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     if (a.length !== b.length) return false;
     for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
     return true;
+  }
+
+  // The rule of a part, in words, e.g. for CSIR NET Part B / Part C.
+  function partRule(sec) {
+    var multi = sec.type === "multiple";
+    return {
+      cls: multi ? "rule-multi" : "rule-single",
+      short: multi ? "One or more correct" : "Only one correct",
+      head: multi ? "<b>One or more</b> options may be correct. Select <b>all</b> the correct options."
+                  : "<b>Only one</b> option is correct. Select one option.",
+      marks: "+" + sec.marks + (sec.negative ? " for a correct answer, &minus;" + sec.negative + " for a wrong one"
+                                              : " when all your choices are correct, no negative marking") +
+        (multi ? ". Marks only if you select every correct option and no wrong one" : "") +
+        (sec.maxAttempt && sec.maxAttempt < sec.questions.length ? ". Attempt any " + sec.maxAttempt + " of " + sec.questions.length : "") + "."
+    };
   }
 
   function totalQuestions(p) {
@@ -2863,7 +2901,11 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       "<ul>" +
       "<li>The timer starts when you press <b>Start</b>. The test is submitted automatically when time runs out.</li>" +
       (hasLimit ? "<li>If you answer more questions than allowed in a part, only the first ones you answered (in question order) are evaluated.</li>" : "") +
-      (hasMulti ? "<li>For questions with one or more correct options, marks are awarded only when <b>all</b> correct options and no wrong option are selected.</li>" : "") +
+      (p.sections.length > 1 && hasMulti
+        ? p.sections.map(function (x) {
+            return '<li class="' + partRule(x).cls + '-li"><b>' + esc(x.name) + ":</b> " + partRule(x).head + " " + partRule(x).marks + "</li>";
+          }).join("")
+        : hasMulti ? "<li>For questions with one or more correct options, marks are awarded only when <b>all</b> correct options and no wrong option are selected.</li>" : "") +
       "<li>Your progress is saved in this browser. You can close the page and resume later.</li>" +
       (p.instructions ? "<li>" + rich(p.instructions) + "</li>" : "") +
       "</ul>" +
@@ -2918,14 +2960,16 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       var done = answeredCount(st.sec);
 
       var tabs = p.sections.map(function (x, i) {
-        return '<button class="tab' + (i === st.sec ? " active" : "") + '" data-sec="' + i + '">' +
-          esc(x.name) + " (" + answeredCount(i) + "/" + (x.maxAttempt || x.questions.length) + ")</button>";
+        return '<button class="tab ' + partRule(x).cls + (i === st.sec ? " active" : "") + '" data-sec="' + i + '">' +
+          esc(x.name) + " (" + answeredCount(i) + "/" + (x.maxAttempt || x.questions.length) + ")" +
+          '<small class="tab-rule">' + partRule(x).short + "</small></button>";
       }).join("");
 
       var opts = q.options.map(function (o, i) {
         var on = chosen.indexOf(i) !== -1;
         return '<label class="opt' + (on ? " sel" : "") + '">' +
-          '<input type="' + (multi ? "checkbox" : "radio") + '" name="opt" value="' + i + '"' + (on ? " checked" : "") + ">" +
+          '<input type="' + (multi ? "checkbox" : "radio") + '" name="opt" value="' + i + '"' + (on ? " checked" : "") +
+          ' aria-label="Option ' + optLabel(p, i) + '">' +
           "<div><b>(" + optLabel(p, i) + ")</b> " + rich(o) + "</div></label>";
       }).join("");
 
@@ -2948,12 +2992,14 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         '<main class="exam-main"><div class="wrap">' +
         (p.sections.length > 1 ? '<div class="tabs">' + tabs + "</div>" : "") +
         '<div class="exam"><div class="panel qpanel">' +
+        (p.sections.length > 1 || multi ? '<div class="part-rule ' + partRule(s).cls + '"><b class="part-name">' + esc(s.name) + "</b> " +
+          partRule(s).head + '<span class="part-marks">' + partRule(s).marks + "</span></div>" : "") +
         '<div class="qhead"><span><b>Q ' + (st.q + 1) + "</b> / " + s.questions.length +
         (q.topic ? " &middot; " + esc(q.subtopic || q.topic) : "") + "</span>" +
-        "<span>+" + s.marks + " / &minus;" + (s.negative || 0) +
+        "<span>+" + s.marks + (s.negative ? " / &minus;" + s.negative : " &middot; no negative") +
         (multi ? " &middot; one or more correct" : " &middot; single correct") + "</span></div>" +
         '<div class="qtext">' + rich(q.q) + "</div>" +
-        '<div class="opts">' + opts + "</div>" +
+        '<div class="opts ' + (multi ? "opts-multi" : "opts-single") + '">' + opts + "</div>" +
         (over ? '<div class="warn">You have answered ' + done + " questions in this part. Only the first " +
           s.maxAttempt + " will be evaluated.</div>" : "") +
         '<div class="actions test-actions">' +
@@ -2989,7 +3035,11 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         };
       });
       app.querySelectorAll(".tab").forEach(function (b) {
-        b.onclick = function () { st.sec = Number(b.dataset.sec); st.q = 0; draw(); };
+        b.onclick = function () {
+          var to = Number(b.dataset.sec);
+          if (to !== st.sec) notice(p.sections[to].name + ": " + partRule(p.sections[to]).short.toLowerCase() + ".");
+          st.sec = to; st.q = 0; draw();
+        };
       });
       app.querySelectorAll(".pbtn").forEach(function (b) {
         b.onclick = function () { st.q = Number(b.dataset.q); draw(); };
@@ -3020,6 +3070,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         st.q = n;
       } else if (d > 0 && st.sec < p.sections.length - 1) {
         st.sec++; st.q = 0;
+        if (p.sections[st.sec].type !== p.sections[st.sec - 1].type) {
+          notice("Now in " + p.sections[st.sec].name + ": " + partRule(p.sections[st.sec]).short.toLowerCase() + ".");
+        }
       } else if (d < 0 && st.sec > 0) {
         st.sec--; st.q = p.sections[st.sec].questions.length - 1;
       }
@@ -3098,7 +3151,8 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
 
     var sols = "";
     p.sections.forEach(function (sec, si) {
-      if (p.sections.length > 1) sols += '<h3 class="sol-part">' + esc(sec.name) + "</h3>";
+      if (p.sections.length > 1) sols += '<h3 class="sol-part">' + esc(sec.name) +
+        ' <small class="sol-rule ' + partRule(sec).cls + '">' + partRule(sec).short + "</small></h3>";
       sec.questions.forEach(function (q, qi) {
         var id = si + "-" + qi;
         var given = res.answers[id] || [];
