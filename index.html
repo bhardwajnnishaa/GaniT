@@ -1879,6 +1879,21 @@ html.in-test .install-tip { display: none; }
 .save-box h3 { margin: 0 0 6px; font-size: 1.1rem; }
 [data-theme="dark"] .save-box { background: #1f2433; border-color: #6b5a32; }
 .board .board-name { font: 700 1.05rem var(--f-display); margin: 6px 0 2px; color: var(--ink); }
+
+/* The student's record on each test */
+.paper .last .st { display: inline-block; font-size: .82rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+.st-new { background: var(--surface-2); color: var(--muted); }
+.st-prog { background: #fff2d6; color: #7a4d00; }
+.st-done { background: #e3f3ea; color: #155c34; }
+[data-theme="dark"] .st-prog { background: #3a2e14; color: #f3d48b; }
+[data-theme="dark"] .st-done { background: #16301f; color: #9fdcb5; }
+.paper.is-prog { border-left: 4px solid #d99a1b; }
+.paper.is-done { border-left: 4px solid #2c8a54; }
+.progress-line { margin: 6px 0 14px; color: var(--muted); }
+.progress-line a, .section-title a { color: var(--accent); font-weight: 700; }
+.attempts .best { font-size: .72rem; font-weight: 700; color: #155c34; background: #e3f3ea; padding: 1px 6px; border-radius: 6px; }
+.attempts tr.latest td { font-weight: 600; }
+.muted { color: var(--muted); font-weight: 400; font-size: .85rem; }
 </style>
 
   <header class="site">
@@ -3185,7 +3200,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var cards = SITE.exams.filter(function (e) { return papersOf(e.id).length || e.featured; });
     var later = SITE.exams.filter(function (e) { return cards.indexOf(e) === -1; });
     html += '<section id="exams" class="home-section">' +
-      '<div class="section-title"><h2>Choose your exam</h2><span>' + live.length + " exams live</span></div>" +
+      '<div class="section-title"><h2>Choose your exam</h2><span>' + live.length + " exams live" +
+      (papers.some(function (p) { var t = testStatus(p); return t.done || t.inProgress; }) ? ' &middot; <a href="#/progress">My progress</a>' : "") +
+      "</span></div>" +
       '<div class="grid">';
     cards.forEach(function (e) {
       var list = papersOf(e.id);
@@ -3438,7 +3455,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       '<a class="back" href="#/">&larr; All exams</a>' +
       '<div class="page-head"><h1>' + esc(e.name) + "</h1><p>" + esc(e.full) + "</p></div>";
     if (!list.length) html += '<div class="empty">Papers for this exam will be added soon.</div>';
-    html += accessBars(list);
+    html += accessBars(list) + progressLine(list.filter(function (p) { return p.kind !== "bank"; }));
     if (kinds.length > 1) {
       html += '<div class="series-grid">' + kinds.map(function (x) {
         var items = seriesOf(examId, x.kind);
@@ -3467,7 +3484,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var html = '<main><div class="wrap">' +
       '<a class="back" href="#/exam/' + esc(examId) + '">&larr; ' + esc(e.name) + "</a>" +
       '<div class="page-head"><h1>' + seriesName(examId, info) + "</h1><p>" + seriesText(examId, info) + "</p></div>" +
-      accessBars(items);
+      accessBars(items) + progressLine(items);
     if (kind === "topic") {
       html += '<div class="topic-grid">' + topicsOf(examId).map(function (t) {
         var tests = items.filter(function (p) { return p.topicSlug === t.slug; });
@@ -3530,8 +3547,79 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       '<div class="page-head topic-head"><span class="topic-sym" aria-hidden="true">' + sym(t.symbol) + "</span><div><h1>" + esc(t.full || t.name) +
       "</h1><p>" + items.length + " tests &middot; " + qs + " questions &middot; " +
         ((examById(examId).topicTests || {}).order === "source" ? (examById(examId).topicTests.orderText || "in exam order, June 2014 onwards") : "from easier to harder") + "</p></div></div>" +
-      accessBars(items) +
+      accessBars(items) + progressLine(items) +
       '<div class="paper-list">' + items.map(paperRow).join("") + "</div></div></main>";
+  }
+
+  // ---------- the student's record: not started, in progress, completed ----------
+  // Saved on this device: the open attempt (ts_attempt_), the latest result (ts_result_)
+  // and every finished attempt (ts_hist_, newest last).
+  function historyOf(p) {
+    var h = store("ts_hist_" + p.id);
+    if (h && h.length) return h;
+    var last = store("ts_result_" + p.id);   // results saved before the history existed
+    return last ? [{ score: last.score, max: maxMarks(p), correct: last.correct, wrong: last.wrong,
+      skipped: last.skipped, time: last.timeTaken, date: last.date }] : [];
+  }
+  function testStatus(p) {
+    var att = store("ts_attempt_" + p.id), hist = historyOf(p), total = totalQuestions(p);
+    var answered = 0;
+    if (att && att.answers) Object.keys(att.answers).forEach(function (k) { if ((att.answers[k] || []).length) answered++; });
+    var best = hist.reduce(function (m, x) { return Math.max(m, x.score); }, -Infinity);
+    return { inProgress: !!att, answered: answered, total: total, done: hist.length > 0,
+      last: hist[hist.length - 1] || null, best: hist.length ? best : null, count: hist.length };
+  }
+  function statusChip(p) {
+    var t = testStatus(p);
+    if (t.inProgress) return '<span class="st st-prog">In progress &middot; ' + t.answered + "/" + t.total + " answered</span>";
+    if (t.done) return '<span class="st st-done">Completed &middot; ' + t.last.score + " / " + maxMarks(p) +
+      (t.count > 1 ? " &middot; best " + t.best + " &middot; " + t.count + " attempts" : "") + "</span>";
+    return '<span class="st st-new">Not started</span>';
+  }
+  function progressLine(items) {
+    var done = 0, prog = 0;
+    items.forEach(function (p) { var t = testStatus(p); if (t.inProgress) prog++; else if (t.done) done++; });
+    if (!done && !prog) return "";
+    return '<p class="progress-line"><b>' + done + "</b> of " + items.length + " completed" +
+      (prog ? " &middot; <b>" + prog + "</b> in progress" : "") +
+      ' &middot; <a href="#/progress">My progress</a></p>';
+  }
+
+  // Result page: every finished attempt of this test, with the best one marked.
+  function attemptsTable(p) {
+    var h = historyOf(p);
+    if (h.length < 2) return "";
+    var best = h.reduce(function (m, x) { return Math.max(m, x.score); }, -Infinity), bestShown = false;
+    return '<h3 class="sol-part">Your attempts</h3><div class="table-wrap"><table class="scheme attempts">' +
+      "<tr><th>#</th><th>Date</th><th>Score</th><th>Correct</th><th>Wrong</th><th>Time</th></tr>" +
+      h.map(function (x, i) {
+        var isBest = !bestShown && x.score === best; if (isBest) bestShown = true;
+        return "<tr" + (i === h.length - 1 ? ' class="latest"' : "") + "><td>" + (i + 1) + "</td><td>" + fmtDate(x.date || 0) + "</td><td><b>" +
+          x.score + "</b> / " + (x.max || maxMarks(p)) + (isBest ? ' <span class="best">best</span>' : "") + "</td><td>" +
+          (x.correct || 0) + "</td><td>" + (x.wrong || 0) + "</td><td>" + fmtTime((x.time || 0) / 1000) + "</td></tr>";
+      }).join("") + "</table></div>";
+  }
+
+  // Every test this student has started or finished, grouped by exam.
+  function viewProgress() {
+    var groups = SITE.exams.map(function (e) {
+      var list = papersOf(e.id).filter(function (p) { return p.kind !== "bank"; }).filter(function (p) {
+        var t = testStatus(p); return t.inProgress || t.done;
+      });
+      return { e: e, list: list };
+    }).filter(function (g) { return g.list.length; });
+    var html = '<main><div class="wrap"><a class="back" href="#/">&larr; All exams</a>' +
+      '<div class="page-head"><h1>My progress</h1><p>Every test you have started or finished on this device. ' +
+      "Open a result for the full analysis and solutions, resume a test you left, or attempt it again.</p></div>";
+    if (!groups.length) html += '<div class="empty">You have not attempted any test yet. <a href="#/">Choose an exam</a> to begin.</div>';
+    groups.forEach(function (g) {
+      var done = g.list.filter(function (p) { return testStatus(p).done; }).length;
+      html += '<h2 class="sol-part">' + esc(g.e.name) + ' <small class="muted">' + done + " completed</small></h2>" +
+        '<div class="paper-list">' + g.list.map(paperRow).join("") + "</div>";
+    });
+    app.innerHTML = html + "</div></main>";
+    renderMath(app);
+    window.scrollTo(0, 0);
   }
 
   function paperRow(p, i) {
@@ -3544,17 +3632,17 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         '</div><div class="actions"><a class="btn btn-mark" href="#/unlock/' + esc(planFor([p.kind || "full"]).id) + '">Unlock</a></div></div>';
     }
     (function () {
-      var last = store("ts_result_" + p.id);
-      html += '<div class="paper"><div class="no">' + String(i + 1).padStart(2, "0") + "</div><div>" +
+      var t = testStatus(p);
+      html += '<div class="paper' + (t.inProgress ? " is-prog" : t.done ? " is-done" : "") + '"><div class="no">' + String(i + 1).padStart(2, "0") + "</div><div>" +
         "<h3>" + esc(p.title) + (p.tag ? ' <span class="badge tag">' + esc(p.tag) + "</span>" : "") +
         (ACCESS.enabled && p.free ? ' <span class="badge free">Free</span>' : "") + "</h3>" +
         '<div class="meta num">' + totalQuestions(p) + " Qs &middot; " + maxMarks(p) +
         " marks &middot; " + p.durationMinutes + " min</div>" +
-        (last ? '<div class="last">Last score: ' + last.score + " / " + maxMarks(p) + "</div>" : "") +
+        '<div class="last">' + statusChip(p) + "</div>" +
         '</div><div class="actions">' +
-        (last ? '<a class="btn btn-ghost" href="#/result/' + esc(p.id) + '">Solutions</a>' : "") +
-        '<a class="btn btn-primary" href="#/instructions/' + esc(p.id) + '">' +
-        (store("ts_attempt_" + p.id) ? "Resume" : last ? "Reattempt" : "Start") + "</a>" +
+        (t.done ? '<a class="btn btn-ghost" href="#/result/' + esc(p.id) + '">Result</a>' : "") +
+        '<a class="btn btn-primary" href="#/' + (t.inProgress ? "test/" : "instructions/") + esc(p.id) + '">' +
+        (t.inProgress ? "Resume" : t.done ? "Re-attempt" : "Start") + "</a>" +
         "</div></div>";
     })();
     return html;
@@ -3828,6 +3916,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       res.date = Date.now();
       res.timeUp = !!timeUp;
       store("ts_result_" + p.id, res);
+      var hist = (store("ts_hist_" + p.id) || []).concat([{ score: res.score, max: maxMarks(p), correct: res.correct,
+        wrong: res.wrong, skipped: res.skipped, time: res.timeTaken, date: res.date }]);
+      store("ts_hist_" + p.id, hist.slice(-30));
       store(key, null);
       location.hash = "#/result/" + p.id;
     }
@@ -3926,11 +4017,19 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         '<div class="table-wrap"><table class="scheme"><tr><th>Part</th><th>Correct</th><th>Wrong</th>' +
         "<th>Not answered</th><th>Over limit</th><th>Marks</th></tr>" + secRows + "</table></div>" : "") +
       topicTable +
-      '<div class="actions"><a class="btn btn-primary" href="#/instructions/' + esc(p.id) + '">Reattempt</a>' +
+      attemptsTable(p) +
+      '<div class="actions">' + (store("ts_attempt_" + p.id)
+        ? '<a class="btn btn-primary" href="#/test/' + esc(p.id) + '">Resume your new attempt</a>'
+        : '<a class="btn btn-primary" href="#/instructions/' + esc(p.id) + '">Re-attempt</a>') +
+      '<button class="btn btn-ghost" id="to-sols" type="button">Review solutions</button>' +
+      '<a class="btn btn-ghost" href="#/progress">My progress</a>' +
       '<a class="btn btn-ghost" href="' + listLink(p) + '">More tests</a></div>' +
       "</div>" +
-      '<div class="panel" style="margin-top:20px"><h2>Solutions</h2>' + sols + "</div>" +
+      '<div class="panel" style="margin-top:20px" id="sols-panel"><h2>Solutions</h2>' + sols + "</div>" +
       "</div></main>";
+    document.getElementById("to-sols").onclick = function () {
+      document.getElementById("sols-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     renderMath(app);
     window.scrollTo(0, 0);
   }
@@ -3954,6 +4053,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     else if (view === "unlock") viewUnlock(arg);
     else if (view === "signin") viewSignIn(arg);
     else if (view === "account") viewAccount();
+    else if (view === "progress") viewProgress();
     else if (view === "series") viewSeries(arg, decodeURIComponent(parts[2] || "full"));
     else if (view === "topic") viewTopic(arg, decodeURIComponent(parts[2] || ""));
     else notFound();
