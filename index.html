@@ -1898,6 +1898,9 @@ html.in-test .install-tip { display: none; }
 [data-theme="dark"] .st-best { background: #1f2740; color: #c9d6f7; }
 .st-date { font-size: .8rem; color: var(--muted); }
 .paper .last { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.notation { font-size: .88rem; line-height: 1.5; color: var(--muted); background: var(--surface-2); border-left: 3px solid var(--accent);
+  border-radius: 8px; padding: 6px 10px; margin: 2px 0 12px; }
+.notation b { color: var(--ink); }
 </style>
 
   <header class="site">
@@ -3562,6 +3565,34 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       '<div class="paper-list">' + items.map(paperRow).join("") + "</div></div></main>";
   }
 
+  // ---------- notation notes ----------
+  // A short definition under a question that uses a special symbol (e.g. SO(3)), so that the
+  // question is clear. "ctx" limits a symbol to questions about groups, where S_n etc. are groups.
+  var GROUPY = /group|permutation|subgroup|homomorph|isomorph|cyclic|abelian|normal|order of/i;
+  var NOTATION = [
+    { re: /SO\(\s*(\d|n)\s*\)|SO_\{?(\d|n)/, tex: "$SO(n)=\\{A\\in M_n(\\mathbb R):A^{T}A=I,\\ \\det A=1\\}$, the rotation matrices (a subset of $\\mathbb R^{n^2}$)." },
+    { re: /(^|[^A-Za-z])O\(\s*(\d|n)\s*\)/, tex: "$O(n)=\\{A\\in M_n(\\mathbb R):A^{T}A=I\\}$, the real orthogonal matrices." },
+    { re: /GL_\{?(\d|n)|GL\(\s*(\d|n)|GL_n/, tex: "$GL_n(F)$: the invertible $n\\times n$ matrices with entries in the field $F$, under multiplication." },
+    { re: /SL_\{?(\d|n)|SL\(\s*(\d|n)/, tex: "$SL_n(F)$: the $n\\times n$ matrices over $F$ with determinant $1$." },
+    { re: /\\mathbb\{?F\}?_|\\F_\{?[pqn0-9]/, tex: "$\\mathbb F_q$: the finite field with $q$ elements ($q$ a prime power)." },
+    { re: /C\[\s*(0|a|-1)\s*,/, tex: "$C[a,b]$: the continuous real-valued functions on $[a,b]$." },
+    { re: /C\^\{?1\}?\[|C\^1\(/, tex: "$C^1[a,b]$: the functions on $[a,b]$ with a continuous first derivative." },
+    { re: /\\ell\^\{?[12p\\]/, tex: "$\\ell^p$: the sequences $(x_n)$ with $\\sum_n|x_n|^p\\lt\\infty$ (for $\\ell^\\infty$: bounded sequences)." },
+    { re: /(^|[^A-Za-z\\])L\^\{?[12p]\}?/, tex: "$L^p$: the (classes of) measurable functions $f$ with $\\int|f|^p\\lt\\infty$." },
+    { re: /(^|[^A-Za-z\\])S_\{?(\d+|n)\}?/, ctx: GROUPY, tex: "$S_n$: the symmetric group of all permutations of $n$ symbols, of order $n!$." },
+    { re: /(^|[^A-Za-z\\])A_\{?(\d+|n)\}?/, ctx: GROUPY, tex: "$A_n$: the alternating group of even permutations in $S_n$, of order $\\frac{n!}2$ for $n\\ge2$." },
+    { re: /(^|[^A-Za-z\\])D_\{?(\d+|n)\}?/, ctx: GROUPY, tex: "$D_n$: a dihedral group, the symmetries of a regular polygon. Books differ: $D_n$ may have order $2n$ or order $n$." },
+    { re: /\\operatorname\{Aut\}|\\Aut\b|(^|[^A-Za-z])Aut\(/, tex: "$\\operatorname{Aut}(G)$: the group of all automorphisms (isomorphisms of $G$ onto itself)." },
+    { re: /\\Gal\b|\\operatorname\{Gal\}/, tex: "$\\operatorname{Gal}(K/F)$: the group of automorphisms of the field $K$ that fix every element of $F$." },
+    { re: /\\mathbb\{?H\}?(?![a-z])/, ctx: /quaternion|\\mathbb\{?H\}?\s*(\\to|=|\^|\)|,)|ring|division/i, tex: "$\\mathbb H$: the real quaternions $a+bi+cj+dk$ with $i^2=j^2=k^2=ijk=-1$." }
+  ];
+  function notationNote(q) {
+    var text = String(q.q || "") + " " + (q.options || []).join(" ");
+    var found = NOTATION.filter(function (n) { return n.re.test(text) && (!n.ctx || n.ctx.test(text)); });
+    if (!found.length) return "";
+    return '<div class="notation"><b>Notation.</b> ' + found.map(function (n) { return rich(n.tex); }).join(" ") + "</div>";
+  }
+
   // ---------- the student's record: not started, in progress, completed ----------
   // Saved on this device: the open attempt (ts_attempt_), the latest result (ts_result_)
   // and every finished attempt (ts_hist_, newest last).
@@ -3804,7 +3835,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         "<span>" + (written ? "Self-check &middot; no marks" :
           "+" + fmtMark(qMarks(s, q)) + (qNeg(s, q) ? " / &minus;" + fmtMark(qNeg(s, q)) : " &middot; no negative") +
           (num ? " &middot; type a number" : multi ? " &middot; one or more correct" : s.tf ? " &middot; true or false" : " &middot; single correct")) + "</span></div>" +
-        '<div class="qtext">' + rich(q.q) + "</div>" +
+        '<div class="qtext">' + rich(q.q) + "</div>" + notationNote(q) +
         '<div class="opts ' + (num ? "opts-nat" : written ? "opts-written" : multi ? "opts-multi" : "opts-single") + '">' + opts + "</div>" +
         (over ? '<div class="warn">You have answered ' + done + " questions in this part. Only the first " +
           s.maxAttempt + " will be evaluated.</div>" : "") +
@@ -4012,7 +4043,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         sols += '<div class="sol"><div class="qhead"><span>Q' + (qi + 1) + (q.topic ? " &middot; " + esc(q.subtopic || q.topic) : "") +
           (q.source ? " &middot; from " + esc(q.source) : "") + "</span>" +
           '<span class="badge ' + status + '">' + labels[status] + "</span></div>" +
-          '<div class="qtext">' + rich(q.q) + "</div>" +
+          '<div class="qtext">' + rich(q.q) + "</div>" + notationNote(q) +
           '<div class="opts">' + opts + "</div>" +
           (q.explanation ? '<div class="explain">' + (/^<div/.test(q.explanation) ? "" : "<b>Solution.</b> ") + rich(q.explanation) + "</div>" : "") +
           "</div>";
