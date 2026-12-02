@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#1c2c59">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="iti Siddham">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Previous-year question tests for IIT JAM, CSIR NET, TIFR GS and HPSC mathematics, with full solutions.">
-<script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
 </head>
 <body>
 <title>iti Siddham</title>
@@ -4426,7 +4426,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       if (document.getElementById("install-tip")) return;
       var bar = document.createElement("div");
       bar.id = "install-tip"; bar.className = "install-tip"; bar.setAttribute("role", "note");
-      bar.innerHTML = '<img class="it-icon" src="/icons/apple-touch-icon.png" alt="" width="38" height="38"><p>' + html + "</p>" +
+      bar.innerHTML = '<img class="it-icon" src="icons/apple-touch-icon.png" alt="" width="38" height="38"><p>' + html + "</p>" +
         (onInstall ? '<button class="btn btn-mark btn-sm" id="it-go" type="button">Install</button>' : "") +
         '<button class="it-x" id="it-x" type="button" aria-label="Close">&times;</button>';
       document.body.appendChild(bar);
