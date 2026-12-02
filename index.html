@@ -3345,35 +3345,34 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   // A student's suggestion on one question or solution, on WhatsApp, with the place filled in.
   function suggestLink(p) {
     var n = String(ACCESS.whatsapp || "").replace(/\D/g, "");
-    var text = "*" + SITE.name + " — suggestion*\n\n" + (p ? "Test: " + p.title + "\nQuestion no.: \n" : "Test and question no.: \n") +
-      "\nWhat could be better (question, options or solution):\n\nYour name (for the Special Thanks page): \nCity / college (optional): ";
+    var text = "*" + SITE.name + " — error report*\n\n" + (p ? "Test: " + p.title + "\nQuestion no.: \n" : "Test and question no.: \n") +
+      "\nWhat is wrong, and the correction:\n\nYour name (for acknowledgement, optional): \nCity / college (optional): ";
     return "https://wa.me/" + n + "?text=" + encodeURIComponent(text);
   }
   function suggestBox(p) {
     if (!ACCESS.whatsapp) return "";
-    return '<p class="suggest-line">Spotted an error or a better solution? <a target="_blank" rel="noopener" href="' + suggestLink(p) +
-      '">Tell us on WhatsApp</a> &middot; <a href="#/thanks">Special Thanks</a></p>';
+    return '<p class="suggest-line">Found an error in a question or solution? <a target="_blank" rel="noopener" href="' + suggestLink(p) +
+      '">Report it on WhatsApp</a></p>';
   }
 
   // Special Thanks: the students whose suggestions improved a question or a solution.
   function viewThanks() {
     var list = SITE.contributors || [];
     app.innerHTML = '<main><div class="wrap"><a class="back" href="#/">&larr; All exams</a>' +
-      '<div class="page-head thanks-head"><div class="eyebrow">Special Thanks</div><h1>By the students, for the students</h1>' +
-      "<p>" + esc(SITE.name) + " gets better every time a student spots something. These students found an error, made a question clearer or gave a better solution. Thank you.</p></div>" +
+      '<div class="page-head thanks-head"><h1>Special Thanks</h1>' +
+      "<p>Every question and solution on " + esc(SITE.name) + " is prepared and checked by our team, and reviewed continuously. " +
+      "We gratefully acknowledge the students below, whose careful reading helped us correct an error or improve a solution.</p></div>" +
       (list.length
         ? '<div class="thanks-list">' + list.map(function (c) {
             return '<div class="thanks-card"><span class="thanks-sym" aria-hidden="true">&#10022;</span><div><b>' + esc(c.name) + "</b>" +
               (c.from ? ' <span class="muted">' + esc(c.from) + "</span>" : "") +
               "<p>" + rich(c.what) + "</p>" + (c.date ? '<small class="muted">' + esc(c.date) + "</small>" : "") + "</div></div>";
           }).join("") + "</div>"
-        : '<div class="empty">No names yet. Yours could be the first.</div>') +
-      '<div class="panel how-contribute"><h2>How to contribute</h2><ol class="steps">' +
-      "<li><b>Take a test</b> and read the solutions on the result page.</li>" +
-      "<li><b>Spot something:</b> an error, an unclear question, or a shorter or better solution.</li>" +
-      "<li><b>Send it on WhatsApp</b> with the test name and question number (the button below fills in most of it).</li>" +
-      "<li><b>We check it.</b> If it is accepted, we correct the question for every student and add your name here.</li></ol>" +
-      (ACCESS.whatsapp ? '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + suggestLink(null) + '">' + WA_ICON + "<span>Send a suggestion</span></a>" : "") +
+        : "") +
+      '<div class="panel how-contribute"><h2>Reporting an error</h2>' +
+      "<p>If you find an error in a question, an option or a solution, please send us the test name and question number. " +
+      "Our team verifies every report. Confirmed corrections are made for all students, and the student who reported it is acknowledged here.</p>" +
+      (ACCESS.whatsapp ? '<a class="btn btn-ghost" target="_blank" rel="noopener" href="' + suggestLink(null) + '">' + WA_ICON + "<span>Report on WhatsApp</span></a>" : "") +
       "</div></div></main>";
     window.scrollTo(0, 0);
     renderMath(app);
@@ -4178,7 +4177,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var lines = SITE.footerLines || [SITE.footer];
     document.getElementById("footer").innerHTML = lines.map(function (l) {
       return "<span>" + esc(l) + "</span>";
-    }).join("") + '<span><a href="#/thanks">Special Thanks</a> &middot; by the students, for the students</span>';
+    }).join("") + '<span><a href="#/thanks">Special Thanks</a></span>';
 
     var files = window.PAPER_FILES || [];
     var pending = files.length;
