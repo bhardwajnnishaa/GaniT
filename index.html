@@ -1903,10 +1903,8 @@ html.in-test .install-tip { display: none; }
 .notation b { color: var(--ink); }
 
 /* One suggestion box per result page, and the Special Thanks page */
-.suggest-box { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
-  margin-top: 22px; padding: 14px 16px; border: 1px dashed #e3cf98; border-radius: 14px; background: #fffdf7; }
-.suggest-box p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
-[data-theme="dark"] .suggest-box { background: #1f2433; border-color: #6b5a32; }
+.suggest-line { margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--line, #e6e1d3); font-size: .85rem; color: var(--muted); text-align: center; }
+.suggest-line a { color: var(--muted); text-decoration: underline; }
 .thanks-head h1 { margin-top: 4px; }
 .thanks-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-bottom: 22px; }
 .thanks-card { display: flex; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid #ece3cc; }
@@ -3353,10 +3351,8 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   }
   function suggestBox(p) {
     if (!ACCESS.whatsapp) return "";
-    return '<div class="suggest-box"><div><b>Spotted an error or a better solution?</b>' +
-      "<p>Tell us the question number and your idea. Accepted suggestions are credited by name on our " +
-      '<a href="#/thanks">Special Thanks</a> page.</p></div>' +
-      '<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="' + suggestLink(p) + '">' + WA_ICON + "<span>Suggest on WhatsApp</span></a></div>";
+    return '<p class="suggest-line">Spotted an error or a better solution? <a target="_blank" rel="noopener" href="' + suggestLink(p) +
+      '">Tell us on WhatsApp</a> &middot; <a href="#/thanks">Special Thanks</a></p>';
   }
 
   // Special Thanks: the students whose suggestions improved a question or a solution.
