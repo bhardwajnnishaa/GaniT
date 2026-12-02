@@ -1878,6 +1878,7 @@ html.in-test .install-tip { display: none; }
 .save-box { margin-top: 18px; padding: 16px; border: 1px solid #e3cf98; border-radius: 14px; background: #fffdf7; }
 .save-box h3 { margin: 0 0 6px; font-size: 1.1rem; }
 [data-theme="dark"] .save-box { background: #1f2433; border-color: #6b5a32; }
+.board .board-name { font: 700 1.05rem var(--f-display); margin: 6px 0 2px; color: var(--ink); }
 </style>
 
   <header class="site">
@@ -2196,6 +2197,391 @@ window.SITE = {
     }
   ]
 };
+
+// Formula of the day: named theorems and formulas used again and again in the solutions.
+// One is shown each day, in a fixed order that mixes the subjects.
+window.SITE.dailyFormulas = [
+ {
+  "topic": "Real Analysis",
+  "name": "Cauchy–Schwarz inequality",
+  "tex": "$$\\Big(\\sum_{i=1}^n a_ib_i\\Big)^2\\le\\Big(\\sum_{i=1}^n a_i^2\\Big)\\Big(\\sum_{i=1}^n b_i^2\\Big)$$ with equality iff $(a_i)$ and $(b_i)$ are proportional."
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Lagrange's mean value theorem",
+  "tex": "If $f$ is continuous on $[a,b]$ and differentiable on $(a,b)$, then for some $c\\in(a,b)$: $$f'(c)=\\frac{f(b)-f(a)}{b-a}.$$"
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Cauchy's mean value theorem",
+  "tex": "If $f,g$ are continuous on $[a,b]$, differentiable on $(a,b)$ and $g'\\neq0$ there, then for some $c\\in(a,b)$: $$\\frac{f'(c)}{g'(c)}=\\frac{f(b)-f(a)}{g(b)-g(a)}.$$"
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Taylor's theorem (Lagrange remainder)",
+  "tex": "$$f(x)=\\sum_{k=0}^{n}\\frac{f^{(k)}(a)}{k!}(x-a)^k+\\frac{f^{(n+1)}(c)}{(n+1)!}(x-a)^{n+1}$$ for some $c$ between $a$ and $x$."
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Ratio test",
+  "tex": "If $\\displaystyle\\lim_{n\\to\\infty}\\Big|\\frac{a_{n+1}}{a_n}\\Big|=L$, then $\\sum a_n$ converges absolutely when $L\\lt 1$ and diverges when $L\\gt 1$. The test is silent when $L=1$."
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Cauchy–Hadamard formula",
+  "tex": "The radius of convergence of $\\sum a_nx^n$ is $$R=\\frac{1}{\\limsup_{n\\to\\infty}|a_n|^{1/n}}.$$"
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "The $p$-series",
+  "tex": "$$\\sum_{n=1}^{\\infty}\\frac1{n^p}\\ \\text{converges}\\iff p\\gt 1.$$"
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Stolz–Cesàro theorem",
+  "tex": "If $(b_n)$ is strictly increasing and unbounded and $\\displaystyle\\lim\\frac{a_{n+1}-a_n}{b_{n+1}-b_n}=L$, then $\\displaystyle\\lim\\frac{a_n}{b_n}=L$."
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "The exponential limit",
+  "tex": "$$\\lim_{n\\to\\infty}\\Big(1+\\frac{x}{n}\\Big)^{n}=e^{x}\\quad\\text{for every real }x.$$"
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Leibniz test for alternating series",
+  "tex": "If $a_n\\ge0$, $a_n$ is decreasing and $a_n\\to0$, then $\\sum_{n\\ge1}(-1)^{n}a_n$ converges."
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Weierstrass M-test",
+  "tex": "If $|f_n(x)|\\le M_n$ for all $x\\in E$ and $\\sum M_n\\lt \\infty$, then $\\sum f_n$ converges uniformly on $E$."
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Riemann sums",
+  "tex": "For Riemann integrable $f$ on $[0,1]$: $$\\lim_{n\\to\\infty}\\frac1n\\sum_{k=1}^{n}f\\Big(\\frac kn\\Big)=\\int_0^1 f(x)\\,dx.$$"
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Leibniz rule for integrals",
+  "tex": "For continuous $f$ and differentiable $a,b$: $$\\frac{d}{dx}\\int_{a(x)}^{b(x)}f(t)\\,dt=f(b(x))\\,b'(x)-f(a(x))\\,a'(x).$$"
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "Stirling's formula",
+  "tex": "$$n!\\sim\\sqrt{2\\pi n}\\,\\Big(\\frac ne\\Big)^{n}\\quad(n\\to\\infty).$$"
+ },
+ {
+  "topic": "Real Analysis",
+  "name": "AM–GM inequality",
+  "tex": "For $a_1,\\dots,a_n\\ge0$: $$\\frac{a_1+\\cdots+a_n}{n}\\ge\\sqrt[n]{a_1a_2\\cdots a_n},$$ with equality iff all $a_i$ are equal."
+ },
+ {
+  "topic": "Integral Calculus",
+  "name": "Gamma function",
+  "tex": "$$\\Gamma(s)=\\int_0^\\infty x^{s-1}e^{-x}\\,dx,\\qquad \\Gamma(s+1)=s\\,\\Gamma(s),\\qquad \\Gamma\\big(\\tfrac12\\big)=\\sqrt\\pi.$$"
+ },
+ {
+  "topic": "Integral Calculus",
+  "name": "Beta function",
+  "tex": "$$B(m,n)=\\int_0^1x^{m-1}(1-x)^{n-1}\\,dx=\\frac{\\Gamma(m)\\,\\Gamma(n)}{\\Gamma(m+n)}\\quad(m,n\\gt 0).$$"
+ },
+ {
+  "topic": "Integral Calculus",
+  "name": "Wallis' reduction formula",
+  "tex": "$$\\int_0^{\\pi/2}\\sin^n x\\,dx=\\frac{n-1}{n}\\int_0^{\\pi/2}\\sin^{n-2}x\\,dx\\quad(n\\ge2).$$"
+ },
+ {
+  "topic": "Integral Calculus",
+  "name": "Gaussian integral",
+  "tex": "$$\\int_{-\\infty}^{\\infty}e^{-x^2}\\,dx=\\sqrt{\\pi}.$$ Square it and switch to polar coordinates."
+ },
+ {
+  "topic": "Integral Calculus",
+  "name": "The $a+b-x$ property",
+  "tex": "$$\\int_a^b f(x)\\,dx=\\int_a^b f(a+b-x)\\,dx.$$"
+ },
+ {
+  "topic": "Several Variables",
+  "name": "Euler's theorem on homogeneous functions",
+  "tex": "If $f(x,y)$ is homogeneous of degree $n$ and differentiable, then $$x\\,f_x+y\\,f_y=n\\,f.$$"
+ },
+ {
+  "topic": "Several Variables",
+  "name": "Second derivative test",
+  "tex": "At a critical point let $D=f_{xx}f_{yy}-f_{xy}^2$. If $D\\gt 0$ and $f_{xx}\\gt 0$: local minimum. If $D\\gt 0$ and $f_{xx}\\lt 0$: local maximum. If $D\\lt 0$: saddle point."
+ },
+ {
+  "topic": "Several Variables",
+  "name": "Lagrange multipliers",
+  "tex": "Extrema of $f$ on $g=c$ (with $\\nabla g\\neq0$) occur where $$\\nabla f=\\lambda\\,\\nabla g.$$"
+ },
+ {
+  "topic": "Several Variables",
+  "name": "Change of variables",
+  "tex": "$$\\iint_R f\\,dx\\,dy=\\iint_S f\\,\\Big|\\frac{\\partial(x,y)}{\\partial(u,v)}\\Big|\\,du\\,dv;\\qquad\\text{in polar: } dx\\,dy=r\\,dr\\,d\\theta.$$"
+ },
+ {
+  "topic": "Vector Calculus",
+  "name": "Green's theorem",
+  "tex": "$$\\oint_C P\\,dx+Q\\,dy=\\iint_D\\Big(\\frac{\\partial Q}{\\partial x}-\\frac{\\partial P}{\\partial y}\\Big)\\,dA$$ for $C$ the positively oriented boundary of $D$."
+ },
+ {
+  "topic": "Vector Calculus",
+  "name": "Stokes' theorem",
+  "tex": "$$\\oint_{\\partial S}\\mathbf F\\cdot d\\mathbf r=\\iint_S(\\nabla\\times\\mathbf F)\\cdot\\mathbf n\\,dS.$$"
+ },
+ {
+  "topic": "Vector Calculus",
+  "name": "Gauss divergence theorem",
+  "tex": "$$\\iint_{\\partial V}\\mathbf F\\cdot\\mathbf n\\,dS=\\iiint_V\\nabla\\cdot\\mathbf F\\,dV.$$"
+ },
+ {
+  "topic": "Vector Calculus",
+  "name": "Two vector identities",
+  "tex": "$$\\nabla\\cdot(\\nabla\\times\\mathbf F)=0,\\qquad \\nabla\\times(\\nabla f)=\\mathbf 0.$$"
+ },
+ {
+  "topic": "Differential Equations",
+  "name": "Integrating factor",
+  "tex": "For $y'+P(x)\\,y=Q(x)$: $$y\\,e^{\\int P\\,dx}=\\int Q\\,e^{\\int P\\,dx}\\,dx+C.$$"
+ },
+ {
+  "topic": "Differential Equations",
+  "name": "Test for exactness",
+  "tex": "$M\\,dx+N\\,dy=0$ is exact (on a simply connected region, with continuous partial derivatives) iff $$\\frac{\\partial M}{\\partial y}=\\frac{\\partial N}{\\partial x}.$$"
+ },
+ {
+  "topic": "Differential Equations",
+  "name": "Abel's formula for the Wronskian",
+  "tex": "For $y''+p(x)\\,y'+q(x)\\,y=0$: $$W(x)=W(x_0)\\exp\\Big(-\\int_{x_0}^{x}p(t)\\,dt\\Big).$$"
+ },
+ {
+  "topic": "Differential Equations",
+  "name": "Cauchy–Euler equation",
+  "tex": "For $x^2y''+a\\,x\\,y'+b\\,y=0$, put $y=x^m$: $$m(m-1)+a\\,m+b=0.$$"
+ },
+ {
+  "topic": "Differential Equations",
+  "name": "Constant-coefficient equations",
+  "tex": "For $ay''+by'+cy=0$ with roots $m_1\\ne m_2$ real: $y=c_1e^{m_1x}+c_2e^{m_2x}$; repeated root $m$: $y=(c_1+c_2x)e^{mx}$; roots $\\alpha\\pm i\\beta$: $y=e^{\\alpha x}(c_1\\cos\\beta x+c_2\\sin\\beta x)$."
+ },
+ {
+  "topic": "Differential Equations",
+  "name": "Picard–Lindelöf theorem",
+  "tex": "If $f$ is continuous and Lipschitz in $y$ near $(x_0,y_0)$, then $y'=f(x,y)$, $y(x_0)=y_0$ has a unique solution near $x_0$."
+ },
+ {
+  "topic": "Linear Algebra",
+  "name": "Rank–nullity theorem",
+  "tex": "For a linear map $T:V\\to W$ with $\\dim V\\lt \\infty$: $$\\operatorname{rank}T+\\operatorname{nullity}T=\\dim V.$$"
+ },
+ {
+  "topic": "Linear Algebra",
+  "name": "Cayley–Hamilton theorem",
+  "tex": "Every square matrix satisfies its characteristic polynomial: $p_A(A)=0$, where $p_A(\\lambda)=\\det(\\lambda I-A)$."
+ },
+ {
+  "topic": "Linear Algebra",
+  "name": "Trace and determinant",
+  "tex": "If $\\lambda_1,\\dots,\\lambda_n$ are the eigenvalues of $A$ (with multiplicity, over $\\mathbb C$): $$\\operatorname{tr}A=\\sum\\lambda_i,\\qquad\\det A=\\prod\\lambda_i.$$"
+ },
+ {
+  "topic": "Linear Algebra",
+  "name": "Test for diagonalisability",
+  "tex": "A square matrix is diagonalisable over a field $F$ iff its minimal polynomial splits over $F$ into distinct linear factors."
+ },
+ {
+  "topic": "Linear Algebra",
+  "name": "Dimension of a sum of subspaces",
+  "tex": "$$\\dim(U+W)=\\dim U+\\dim W-\\dim(U\\cap W).$$"
+ },
+ {
+  "topic": "Linear Algebra",
+  "name": "Rank inequalities",
+  "tex": "For $A$ of size $m\\times n$ and $B$ of size $n\\times p$: $$\\operatorname{rank}A+\\operatorname{rank}B-n\\le\\operatorname{rank}(AB)\\le\\min(\\operatorname{rank}A,\\operatorname{rank}B).$$"
+ },
+ {
+  "topic": "Linear Algebra",
+  "name": "Spectral theorem (real symmetric)",
+  "tex": "A real symmetric matrix has real eigenvalues and is orthogonally diagonalisable: $A=QDQ^{T}$ with $Q^{T}Q=I$."
+ },
+ {
+  "topic": "Linear Algebra",
+  "name": "Order of $GL_n(\\mathbb F_q)$",
+  "tex": "$$|GL_n(\\mathbb F_q)|=(q^n-1)(q^n-q)(q^n-q^2)\\cdots(q^n-q^{n-1}).$$"
+ },
+ {
+  "topic": "Algebra",
+  "name": "Lagrange's theorem",
+  "tex": "If $H$ is a subgroup of a finite group $G$, then $|H|$ divides $|G|$ and $|G|=[G:H]\\,|H|$."
+ },
+ {
+  "topic": "Algebra",
+  "name": "Euler's totient",
+  "tex": "A cyclic group of order $n$ has $\\varphi(n)$ generators, where $$\\varphi(n)=n\\prod_{p\\mid n}\\Big(1-\\frac1p\\Big).$$"
+ },
+ {
+  "topic": "Algebra",
+  "name": "Order of an element of $\\mathbb Z_n$",
+  "tex": "$$\\operatorname{ord}(k)=\\frac{n}{\\gcd(n,k)}\\quad\\text{in }\\mathbb Z_n.$$"
+ },
+ {
+  "topic": "Algebra",
+  "name": "Order of a permutation",
+  "tex": "The order of a permutation is the lcm of the lengths of its disjoint cycles."
+ },
+ {
+  "topic": "Algebra",
+  "name": "First isomorphism theorem",
+  "tex": "For a group homomorphism $\\phi:G\\to H$: $$G/\\ker\\phi\\cong\\operatorname{Im}\\phi.$$"
+ },
+ {
+  "topic": "Algebra",
+  "name": "Sylow's theorems",
+  "tex": "If $|G|=p^km$ with $p\\nmid m$, the number $n_p$ of Sylow $p$-subgroups satisfies $$n_p\\equiv1\\pmod p\\quad\\text{and}\\quad n_p\\mid m.$$"
+ },
+ {
+  "topic": "Algebra",
+  "name": "Class equation",
+  "tex": "$$|G|=|Z(G)|+\\sum_i\\,[G:C_G(x_i)],$$ summed over representatives of the non-central conjugacy classes."
+ },
+ {
+  "topic": "Algebra",
+  "name": "Product formula",
+  "tex": "For subgroups $H,K$ of a finite group: $$|HK|=\\frac{|H|\\,|K|}{|H\\cap K|}.$$"
+ },
+ {
+  "topic": "Algebra",
+  "name": "Fermat and Euler",
+  "tex": "If $p$ is prime and $p\\nmid a$: $a^{p-1}\\equiv1\\pmod p$. If $\\gcd(a,n)=1$: $a^{\\varphi(n)}\\equiv1\\pmod n$."
+ },
+ {
+  "topic": "Algebra",
+  "name": "Homomorphisms between cyclic groups",
+  "tex": "The number of group homomorphisms $\\mathbb Z_m\\to\\mathbb Z_n$ is $\\gcd(m,n)$."
+ },
+ {
+  "topic": "Algebra",
+  "name": "Abelian groups of prime-power order",
+  "tex": "The number of abelian groups of order $p^k$, up to isomorphism, is $p(k)$, the number of partitions of $k$."
+ },
+ {
+  "topic": "Algebra",
+  "name": "Elements of a given order",
+  "tex": "A cyclic group of order $n$ has exactly $\\varphi(d)$ elements of order $d$ for each divisor $d$ of $n$."
+ },
+ {
+  "topic": "Algebra",
+  "name": "Wilson's theorem",
+  "tex": "$$(p-1)!\\equiv-1\\pmod p\\quad\\text{for every prime }p.$$"
+ },
+ {
+  "topic": "Algebra",
+  "name": "Eisenstein's criterion",
+  "tex": "Let $f=a_nx^n+\\cdots+a_0\\in\\mathbb Z[x]$ and $p$ a prime with $p\\mid a_i$ for $i\\lt n$, $p\\nmid a_n$ and $p^2\\nmid a_0$. Then $f$ is irreducible over $\\mathbb Q$."
+ },
+ {
+  "topic": "Algebra",
+  "name": "Tower law",
+  "tex": "For fields $K\\subseteq M\\subseteq L$: $$[L:K]=[L:M]\\,[M:K].$$"
+ },
+ {
+  "topic": "Algebra",
+  "name": "Chinese remainder theorem",
+  "tex": "$$\\mathbb Z_{mn}\\cong\\mathbb Z_m\\times\\mathbb Z_n\\iff\\gcd(m,n)=1.$$"
+ },
+ {
+  "topic": "Complex Analysis",
+  "name": "Cauchy–Riemann equations",
+  "tex": "If $f=u+iv$ is analytic, then $$u_x=v_y,\\qquad u_y=-v_x.$$"
+ },
+ {
+  "topic": "Complex Analysis",
+  "name": "Cauchy's integral formula",
+  "tex": "$$f^{(n)}(a)=\\frac{n!}{2\\pi i}\\oint_C\\frac{f(z)}{(z-a)^{n+1}}\\,dz$$ for $f$ analytic on and inside $C$, with $a$ inside $C$."
+ },
+ {
+  "topic": "Complex Analysis",
+  "name": "Residue theorem",
+  "tex": "$$\\oint_C f(z)\\,dz=2\\pi i\\sum_k\\operatorname{Res}(f,z_k),$$ over the singularities $z_k$ inside the positively oriented curve $C$."
+ },
+ {
+  "topic": "Complex Analysis",
+  "name": "Residue at a pole of order $m$",
+  "tex": "$$\\operatorname{Res}(f,a)=\\frac{1}{(m-1)!}\\lim_{z\\to a}\\frac{d^{m-1}}{dz^{m-1}}\\Big[(z-a)^m f(z)\\Big].$$"
+ },
+ {
+  "topic": "Complex Analysis",
+  "name": "Liouville's theorem",
+  "tex": "A bounded entire function is constant."
+ },
+ {
+  "topic": "Complex Analysis",
+  "name": "Rouché's theorem",
+  "tex": "If $f,g$ are analytic on and inside $C$ and $|g|\\lt |f|$ on $C$, then $f$ and $f+g$ have the same number of zeros inside $C$."
+ },
+ {
+  "topic": "Topology",
+  "name": "Heine–Borel theorem",
+  "tex": "A subset of $\\mathbb R^n$ is compact iff it is closed and bounded."
+ },
+ {
+  "topic": "Topology",
+  "name": "Images of compact and connected sets",
+  "tex": "A continuous image of a compact set is compact, and a continuous image of a connected set is connected."
+ },
+ {
+  "topic": "Topology",
+  "name": "Banach fixed point theorem",
+  "tex": "If $X$ is a complete metric space and $d(f(x),f(y))\\le k\\,d(x,y)$ with $k\\lt 1$, then $f$ has exactly one fixed point."
+ },
+ {
+  "topic": "Topology",
+  "name": "Baire category theorem",
+  "tex": "A complete metric space is not a countable union of nowhere dense sets."
+ },
+ {
+  "topic": "Numerical Analysis",
+  "name": "Newton–Raphson method",
+  "tex": "$$x_{n+1}=x_n-\\frac{f(x_n)}{f'(x_n)},$$ which converges quadratically near a simple root."
+ },
+ {
+  "topic": "Numerical Analysis",
+  "name": "Simpson's 1/3 rule",
+  "tex": "$$\\int_{a}^{b}f\\,dx\\approx\\frac h3\\big[f(a)+4f(a+h)+f(b)\\big],\\qquad h=\\frac{b-a}2.$$"
+ },
+ {
+  "topic": "Numerical Analysis",
+  "name": "Trapezoidal rule",
+  "tex": "$$\\int_a^b f\\,dx\\approx\\frac h2\\big[f_0+2(f_1+\\cdots+f_{n-1})+f_n\\big],\\qquad h=\\frac{b-a}{n}.$$"
+ },
+ {
+  "topic": "Calculus of Variations",
+  "name": "Euler–Lagrange equation",
+  "tex": "Extremals of $\\int F(x,y,y')\\,dx$ satisfy $$\\frac{\\partial F}{\\partial y}-\\frac{d}{dx}\\frac{\\partial F}{\\partial y'}=0.$$"
+ },
+ {
+  "topic": "Calculus of Variations",
+  "name": "Beltrami identity",
+  "tex": "If $F$ does not depend on $x$, the Euler–Lagrange equation reduces to $$F-y'\\frac{\\partial F}{\\partial y'}=c.$$"
+ },
+ {
+  "topic": "Combinatorics",
+  "name": "Inclusion–exclusion",
+  "tex": "$$|A\\cup B\\cup C|=|A|+|B|+|C|-|A\\cap B|-|B\\cap C|-|C\\cap A|+|A\\cap B\\cap C|.$$"
+ },
+ {
+  "topic": "Combinatorics",
+  "name": "Derangements",
+  "tex": "The number of permutations of $n$ objects with no fixed point is $$D_n=n!\\sum_{k=0}^{n}\\frac{(-1)^k}{k!}.$$"
+ },
+ {
+  "topic": "Combinatorics",
+  "name": "Stars and bars",
+  "tex": "The number of solutions of $x_1+\\cdots+x_k=n$ in non-negative integers is $$\\binom{n+k-1}{k-1}.$$"
+ }
+];
 </script>
 <script>window.ACCESS_HASHES = []; window.SITE.publicDemo = true;</script>
 
@@ -2950,35 +3336,23 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   // Formula of the day: one key result from the papers' revision tables,
   // changing every calendar day (by the viewer's local date).
   function formulaOfTheDay() {
-    var pool = [];
-    papers.forEach(function (p) {
-      if ((p.kind || "full") !== "full") return;
-      p.sections.forEach(function (sec) {
-        sec.questions.forEach(function (q, qi) {
-          // The shortcut of a solution (or its key result) that states a formula or an implication.
-          var m = /<div class="sc"><b>Shortcut:<\/b>\s*([\s\S]*?)<\/div>/.exec(q.explanation || "");
-          var html = m ? m[1].trim() : q.keyResult;
-          if (html && html.length <= 260 && /\$[^$]*(=|\\le|\\ge|\\Rightarrow|\\iff|\\to)[^$]*\$/.test(html)) {
-            pool.push({ html: html, topic: q.subtopic || q.topic, source: q.source || p.title + ", Q" + (qi + 1) });
-          }
-        });
-      });
-    });
+    var list = SITE.dailyFormulas || [];
     var now = new Date();
-    if (!pool.length) {
+    if (!list.length) {
       return '<div class="board"><div class="label">' + esc(SITE.boardLabel) + "</div>" +
         '<div class="formula">' + SITE.boardFormula + "</div>" +
         '<div class="note">' + esc(SITE.boardNote) + "</div></div>";
     }
     var day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-    // Step through the pool by a large prime so neighbouring days differ in subject.
-    var pick = pool[(day * 7919) % pool.length];
+    // Step through the list by a large prime, so neighbouring days differ in subject.
+    var pick = list[(day * 7919) % list.length];
     var date = now.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
     return '<div class="board"><div class="label">' + esc(SITE.boardLabel || "Formula of the day") +
       ' <span class="board-date">' + esc(date) + "</span></div>" +
       '<div class="board-topic">' + esc(pick.topic) + "</div>" +
-      '<div class="formula daily">' + rich(pick.html) + "</div>" +
-      '<div class="note">From ' + esc(pick.source) + " &middot; a new result every day</div></div>";
+      '<div class="board-name">' + rich(pick.name) + "</div>" +
+      '<div class="formula daily">' + rich(pick.tex) + "</div>" +
+      '<div class="note">A key result for solving problems &middot; a new one every day</div></div>';
   }
 
   // ---------- exam hub, series and topics ----------
