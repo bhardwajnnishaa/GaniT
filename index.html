@@ -2625,11 +2625,11 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   }
 
   // On-page yes/no box. Browser confirm() dialogs are blocked in some embeds.
-  function ask(message, yesLabel, onYes) {
+  function ask(message, yesLabel, onYes, noLabel) {
     var box = document.createElement("div");
     box.className = "modal";
     box.innerHTML = '<div class="panel" role="dialog" aria-modal="true"><p>' + esc(message) + "</p>" +
-      '<div class="actions"><button class="btn btn-ghost" data-no>Cancel</button>' +
+      '<div class="actions"><button class="btn btn-ghost" data-no>' + esc(noLabel || "Cancel") + "</button>" +
       '<button class="btn btn-danger" data-yes>' + esc(yesLabel) + "</button></div></div>";
     document.body.appendChild(box);
     box.querySelector("[data-no]").onclick = function () { box.remove(); };
@@ -3708,7 +3708,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         '<button class="btn btn-ghost" id="mark">' + (st.review[id] ? "Unmark" : "Review") + "</button>" +
         '<button class="btn btn-ghost only-phone" id="open-palette" aria-label="All questions">&#9638; ' + done + "/" + s.questions.length + "</button>" +
         '<span class="spacer"></span>' +
-        '<button class="btn btn-primary" id="next">Next<span class="lbl"> &amp; save</span> &rarr;</button>' +
+        (st.sec === p.sections.length - 1 && st.q === s.questions.length - 1
+          ? '<button class="btn btn-mark" id="next">Finish<span class="lbl"> &amp; submit</span> &#10003;</button>'
+          : '<button class="btn btn-primary" id="next">Next<span class="lbl"> &amp; save</span> &rarr;</button>') +
         "</div></div>" +
         '<aside class="panel palette" id="palette"><div class="palette-head"><b>' + esc(s.name) + "</b>" +
         '<button class="btn btn-ghost only-phone" id="close-palette" aria-label="Close">&times;</button></div>' +
@@ -3773,17 +3775,26 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         if (st.review[id]) delete st.review[id]; else st.review[id] = true;
         draw();
       };
-      document.getElementById("submit").onclick = function () {
-        var total = 0;
-        p.sections.forEach(function (_, i) { total += answeredCount(i); });
-        ask("You have answered " + total + " of " + totalQuestions(p) + " questions. Submit the test now?", "Submit", function () { finish(); });
-      };
+      document.getElementById("submit").onclick = function () { confirmSubmit(false); };
       tick();
       renderMath(app);
       window.scrollTo(0, 0);
     }
 
+    // Before submitting: how many are answered, unanswered and marked for review.
+    function confirmSubmit(atEnd) {
+      var total = 0, all = totalQuestions(p), marked = 0;
+      p.sections.forEach(function (_, i) { total += answeredCount(i); });
+      Object.keys(st.review).forEach(function (k) { if (st.review[k]) marked++; });
+      var msg = (atEnd ? "That was the last question. " : "") +
+        "You have answered " + total + " of " + all + " questions" +
+        (all - total ? " (" + (all - total) + " not answered)" : "") +
+        (marked ? " and marked " + marked + " for review" : "") + ". Submit the test now?";
+      ask(msg, "Submit", function () { finish(); }, atEnd ? "Go back and review" : "Cancel");
+    }
+
     function move(d) {
+      if (d > 0 && st.sec === p.sections.length - 1 && st.q === sec().questions.length - 1) return confirmSubmit(true);
       var n = st.q + d;
       if (n >= 0 && n < sec().questions.length) {
         st.q = n;
