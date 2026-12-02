@@ -1,7 +1,8 @@
-# GaniT
+# iti Siddham
 
-Ganit — गणितं सर्वशास्त्राणां मूलम्।
+Mathematics previous-year question tests: IIT JAM, CSIR NET, TIFR GS and HPSC, with full solutions.
 
-Free public version: https://bhardwajnnishaa.github.io/GaniT/
+Live at https://itisiddham.in. Open it in any browser, or add it to the home screen
+(iPhone: Share > Add to Home Screen; Android: Install).
 
-This site contains only the free tests. Full access is given through the Ganit app.
+This repository holds only the free public build. It is generated from the private source; do not edit it by hand.
