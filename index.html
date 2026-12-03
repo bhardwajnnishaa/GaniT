@@ -1991,6 +1991,27 @@ html.in-test .install-tip { display: none; }
 .help-form input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: var(--surface); color: inherit; }
 html.in-test .help-fab, html.in-test .help-box { display: none; }
 @media print { .help-fab, .help-box { display: none; } }
+
+/* Compact paper rows: one status line, one button */
+.paper .last { display: block; margin-top: 2px; font-size: .84rem; font-weight: 600; color: var(--muted); }
+.paper .last .st { display: inline; padding: 0; background: none; font-size: inherit; border-radius: 0; }
+.paper .last .st-prog { color: #9a6200; }
+.paper .last .st-done { color: var(--good); }
+[data-theme="dark"] .paper .last .st-prog { color: #f3d48b; }
+.paper .last .st-date { font-size: inherit; }
+.paper .last a { color: var(--accent); }
+.paper .meta .free-word { color: var(--good); }
+@media (max-width: 640px) {
+  .paper { grid-template-columns: minmax(0, 1fr) auto; }
+  .paper .no { display: none; }
+  .paper .actions .btn { padding: 7px 12px; }
+}
+@media (max-width: 640px) {
+  .help-fab { padding: 6px; right: 12px; bottom: 12px; }
+  .help-fab .help-word { display: none; }
+  .help-fab span { width: 26px; height: 26px; font-size: .95rem; }
+  .help-box { bottom: 58px; right: 12px; }
+}
 </style>
 
   <header class="site">
@@ -3758,19 +3779,16 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     return { inProgress: !!att, answered: answered, total: total, done: hist.length > 0,
       last: hist[hist.length - 1] || null, best: hist.length ? best : null, count: hist.length };
   }
+  // One short status line: answered so far, or the last score with accuracy, best and date.
+  function shortDate(ts) { return new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
   function statusChip(p) {
-    var t = testStatus(p);
-    if (t.inProgress) return '<span class="st st-prog">&#9654; In progress &middot; ' + t.answered + "/" + t.total + " answered</span>" +
-      (t.done ? ' <span class="st-date">Last score ' + t.last.score + " / " + maxMarks(p) + "</span>" : "");
-    if (t.done) {
-      var att = (t.last.correct || 0) + (t.last.wrong || 0);
-      var acc = att ? Math.round(100 * (t.last.correct || 0) / att) : null;
-      return '<span class="st st-done">&#10003; Completed &middot; ' + t.last.score + " / " + maxMarks(p) +
-        (acc !== null ? " &middot; " + acc + "% accuracy" : "") + "</span>" +
-        (t.count > 1 ? ' <span class="st st-best">Best ' + t.best + " &middot; " + t.count + " attempts</span>" : "") +
-        ' <span class="st-date">' + fmtDate(t.last.date || 0) + "</span>";
-    }
-    return '<span class="st st-new">Not started</span>';
+    var t = testStatus(p), res = t.done ? ' &middot; <a href="#/result/' + esc(p.id) + '">Result</a>' : "";
+    if (t.inProgress) return '<span class="st st-prog">&#9654; ' + t.answered + "/" + t.total + " answered</span>" + res;
+    if (!t.done) return "";
+    var att = (t.last.correct || 0) + (t.last.wrong || 0);
+    var acc = att ? Math.round(100 * (t.last.correct || 0) / att) : null;
+    return '<span class="st st-done">&#10003; ' + t.last.score + "/" + maxMarks(p) + (acc !== null ? " &middot; " + acc + "%" : "") + "</span>" +
+      '<span class="st-date">' + (t.count > 1 ? " &middot; best " + t.best : "") + " &middot; " + shortDate(t.last.date || 0) + "</span>" + res;
   }
   function progressLine(items) {
     var done = 0, prog = 0;
@@ -3841,15 +3859,13 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         '</div><div class="actions"><a class="btn btn-mark" href="#/unlock/' + esc(planFor([p.kind || "full"]).id) + '">Unlock</a></div></div>';
     }
     (function () {
-      var t = testStatus(p);
+      var t = testStatus(p), st = statusChip(p);
       html += '<div class="paper' + (t.inProgress ? " is-prog" : t.done ? " is-done" : "") + '"><div class="no">' + String(i + 1).padStart(2, "0") + "</div><div>" +
-        "<h3>" + esc(p.title) + (p.tag ? ' <span class="badge tag">' + esc(p.tag) + "</span>" : "") +
-        (ACCESS.enabled && p.free ? ' <span class="badge free">Free</span>' : "") + "</h3>" +
-        '<div class="meta num">' + totalQuestions(p) + " Qs &middot; " + maxMarks(p) +
-        " marks &middot; " + p.durationMinutes + " min</div>" +
-        '<div class="last">' + statusChip(p) + "</div>" +
+        "<h3>" + esc(p.title) + (p.tag ? ' <span class="badge tag">' + esc(p.tag) + "</span>" : "") + "</h3>" +
+        '<div class="meta num">' + (ACCESS.enabled && p.free ? '<b class="free-word">Free</b> &middot; ' : "") +
+        totalQuestions(p) + " Qs &middot; " + maxMarks(p) + " marks &middot; " + p.durationMinutes + " min</div>" +
+        (st ? '<div class="last">' + st + "</div>" : "") +
         '</div><div class="actions">' +
-        (t.done ? '<a class="btn btn-ghost" href="#/result/' + esc(p.id) + '">Result</a>' : "") +
         '<a class="btn btn-primary" href="#/' + (t.inProgress ? "test/" : "instructions/") + esc(p.id) + '">' +
         (t.inProgress ? "Resume" : t.done ? "Re-attempt" : "Start") + "</a>" +
         "</div></div>";
@@ -4630,7 +4646,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     btn.type = "button";
     btn.className = "help-fab";
     btn.setAttribute("aria-label", "Help");
-    btn.innerHTML = '<span aria-hidden="true">?</span> Help';
+    btn.innerHTML = '<span aria-hidden="true">?</span><b class="help-word"> Help</b>';
     var box = document.createElement("div");
     box.className = "help-box";
     box.hidden = true;
