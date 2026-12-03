@@ -1935,6 +1935,39 @@ html.in-test .install-tip { display: none; }
 [data-theme="dark"] .thanks-band b, [data-theme="dark"] .honour-head h2 { color: #f3ead2; }
 [data-theme="dark"] .thanks-band .tb-text span, [data-theme="dark"] .honour-empty { color: #c4bca6; }
 [data-theme="dark"] .thanks-pill { background: #232838; color: #e2bf6a !important; border-color: #8a6d2e; }
+
+/* ---------- practice, saved questions, streak, subject report, time ---------- */
+.star { background: none; border: 0; padding: 0 4px; margin-left: 6px; font-size: 1.05rem; line-height: 1; color: var(--muted); cursor: pointer; vertical-align: -1px; }
+.star.on { color: var(--mark); }
+.star:focus-visible { outline: 2px solid var(--line); border-radius: 4px; }
+.qtime { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.time-line { color: var(--muted); font-size: .9rem; margin: 10px 0 0; }
+.linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.streak { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; margin: 0 0 18px;
+  border: 1px solid var(--line); border-radius: 12px; font-size: .92rem; }
+.streak .week { display: inline-flex; gap: 4px; }
+.streak .week i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.streak .week i.on { background: var(--mark); }
+.streak .goal { color: var(--muted); }
+.streak .goal.ok { color: var(--good); font-weight: 700; }
+.streak-chip { margin-left: 6px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.prac-list .prac { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.prac-list .prac b { min-width: 7.5em; }
+.prac-list .small { font-size: .82rem; margin: 8px 0 0; }
+.subj-wrap { margin: 0 0 12px; }
+.subj-wrap summary { cursor: pointer; color: var(--muted); font-size: .9rem; font-weight: 700; margin-bottom: 6px; }
+.subj { display: grid; grid-template-columns: minmax(0, 11em) 1fr auto; gap: 10px; align-items: center; font-size: .88rem; padding: 3px 0; }
+.subj-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subj-bar { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.subj-bar i { display: block; height: 100%; background: var(--good); }
+.subj.weak .subj-bar i { background: var(--bad); }
+.subj.weak .subj-name { font-weight: 700; }
+.subj-pct { font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: right; }
+.subj-pct small { color: var(--muted); }
+.subj-tip { font-size: .88rem; margin: 6px 0 0; }
+.saved-q.unsaved { opacity: .5; }
+.reveal summary { cursor: pointer; font-weight: 700; margin-top: 8px; }
+.reveal .ans { margin: 8px 0; }
 </style>
 
   <header class="site">
@@ -2745,7 +2778,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
 
   function paperById(id) {
     for (var i = 0; i < papers.length; i++) if (papers[i].id === id) return papers[i];
-    return null;
+    return /^practice-/.test(id) ? practicePaper(id) : null;
   }
 
   function fmtTime(sec) {
@@ -3252,7 +3285,11 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var later = SITE.exams.filter(function (e) { return cards.indexOf(e) === -1; });
     html += '<section id="exams" class="home-section">' +
       '<div class="section-title"><h2>Choose your exam</h2><span>' + live.length + " exams live" +
-      (papers.some(function (p) { var t = testStatus(p); return t.done || t.inProgress; }) ? ' &middot; <a href="#/progress">My progress</a>' : "") +
+      (papers.some(function (p) { var t = testStatus(p); return t.done || t.inProgress; })
+        ? ' &middot; <a href="#/progress">My progress</a>' + (function (s) {
+            return s.n ? ' <a class="streak-chip" href="#/progress" title="Days in a row with a finished test">&#128293; ' + s.n + "-day streak</a>" : "";
+          })(streakInfo())
+        : "") +
       "</span></div>" +
       '<div class="grid">';
     cards.forEach(function (e) {
@@ -3509,6 +3546,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   // Where a paper is listed, for back links.
   function listLink(p) {
     var ex = p.exam || p.subject;
+    if (p.kind === "practice") return "#/progress";
     if (p.kind === "topic") return "#/topic/" + ex + "/" + p.topicSlug;
     if (seriesOf(ex, "quick").length || seriesOf(ex, "topic").length) return "#/series/" + ex + "/" + (p.kind || "full");
     return "#/exam/" + ex;
@@ -3516,6 +3554,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
 
   function listName(p) {
     if (p.kind === "topic") return p.topicName;
+    if (p.kind === "practice") return "My progress";
     var ex = p.exam || p.subject;
     if (seriesOf(ex, "quick").length || seriesOf(ex, "topic").length) return seriesName(ex, seriesInfo(p.kind || "full"));
     return examOf(p).name;
@@ -3744,11 +3783,24 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     }).filter(function (g) { return g.list.length; });
     var html = '<main><div class="wrap"><a class="back" href="#/">&larr; All exams</a>' +
       '<div class="page-head"><h1>My progress</h1><p>Every test you have started or finished on this device. ' +
-      "Open a result for the full analysis and solutions, resume a test you left, or attempt it again.</p></div>";
+      "Open a result for the full analysis and solutions, resume a test you left, or attempt it again.</p></div>" +
+      streakStrip();
+    // Practice from the student's own lists, one row per exam that has any.
+    var prac = SITE.exams.map(function (e) {
+      return { e: e, miss: countRefs("mistakes", e.id), saved: countRefs("saved", e.id) };
+    }).filter(function (x) { return x.miss || x.saved; });
+    if (prac.length) html += '<h2 class="sol-part">Practise</h2><div class="prac-list">' + prac.map(function (x) {
+      var id = esc(x.e.id);
+      return '<div class="prac"><b>' + esc(x.e.name) + "</b>" +
+        (x.miss ? '<a class="btn btn-primary" href="#/practise/' + id + '/mistakes">Mistakes to fix &middot; ' + x.miss + "</a>" : "") +
+        (x.saved ? '<a class="btn btn-ghost" href="#/saved/' + id + '">&#9733; Saved &middot; ' + x.saved + "</a>" : "") + "</div>";
+    }).join("") + '<p class="muted small">Up to 25 questions a practice, newest first. A mistake leaves the list once you answer it correctly.</p></div>';
     if (!groups.length) html += '<div class="empty">You have not attempted any test yet. <a href="#/">Choose an exam</a> to begin.</div>';
     groups.forEach(function (g) {
       var done = g.list.filter(function (p) { return testStatus(p).done; }).length;
+      var rep = subjectReport(g.e.id);
       html += '<h2 class="sol-part">' + esc(g.e.name) + ' <small class="muted">' + done + " completed</small></h2>" +
+        (rep ? '<details class="subj-wrap" open><summary>Accuracy by subject</summary>' + rep + "</details>" : "") +
         '<div class="paper-list">' + g.list.map(paperRow).join("") + "</div>";
     });
     app.innerHTML = html + "</div></main>";
@@ -3782,11 +3834,250 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     return html;
   }
 
+  // ---------- practice, saved questions, streak (all kept on this device) ----------
+  // A question is remembered by its test and position, plus its uid when it has one,
+  // so a repeat in a short test and in a full paper counts once.
+  function refOf(p, si, qi) {
+    var r = (p.refs && p.refs[si] && p.refs[si][qi]) || { pid: p.id, si: si, qi: qi };
+    var q = p.sections[si].questions[qi];
+    return { pid: r.pid, si: r.si, qi: r.qi, uid: q.uid || r.uid || "", ex: p.exam || p.subject };
+  }
+  function refKey(r) { return r.uid || r.pid + "|" + r.si + "|" + r.qi; }
+  function refMap(name) { return store("ts_" + name) || {}; }   // "mistakes" or "saved"
+  function keepNewest(m, n) {
+    var ks = Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; });
+    ks.slice(n).forEach(function (k) { delete m[k]; });
+    return m;
+  }
+  // Where the question is now: {p, si, qi}, or {p, stub} for a locked test.
+  // If the tests were rebuilt, the uid finds the question again.
+  function resolveRef(r) {
+    var p = paperById(r.pid);
+    if (p && p.stub) return { p: p, stub: true };
+    if (p) {
+      var s = p.sections[r.si], q = s && s.questions[r.qi];
+      if (q && (!r.uid || q.uid === r.uid)) return { p: p, si: r.si, qi: r.qi };
+    }
+    if (!r.uid) return null;
+    var hit = null;
+    papersOf(r.ex).some(function (x) {
+      if (x.stub) return false;
+      return x.sections.some(function (s, si) {
+        return s.questions.some(function (q, qi) {
+          if (q.uid !== r.uid) return false;
+          hit = { p: x, si: si, qi: qi };
+          return true;
+        });
+      });
+    });
+    return hit;
+  }
+  function usableRefs(name, exam) {
+    var m = refMap(name);
+    return Object.keys(m).map(function (k) { return m[k]; })
+      .filter(function (r) { var x = r.ex === exam && resolveRef(r); return x && (!x.stub || canOpen(x.p)); })
+      .sort(function (a, b) { return b.t - a.t; });
+  }
+  function countRefs(name, exam) { return usableRefs(name, exam).length; }
+
+  // After every test: wrong answers join "my mistakes"; a correct answer removes one.
+  function recordOutcome(p, res) {
+    var miss = refMap("mistakes"), now = Date.now();
+    p.sections.forEach(function (sec, si) {
+      if (sec.type === "written") return;
+      sec.questions.forEach(function (q, qi) {
+        var st = res.perQ[si + "-" + qi], r = refOf(p, si, qi), k = refKey(r);
+        if (st === "bad") { r.t = now; miss[k] = r; } else if (st === "ok") delete miss[k];
+      });
+    });
+    store("ts_mistakes", keepNewest(miss, 400));
+    markToday();
+  }
+
+  // The star: save or unsave a question. data-star holds an index into `where`.
+  function starBtn(i, on) {
+    return '<button type="button" class="star' + (on ? " on" : "") + '" data-star="' + i + '" aria-pressed="' + on +
+      '" title="' + (on ? "Saved. Tap to remove" : "Save this question") + '">' + (on ? "&#9733;" : "&#9734;") + "</button>";
+  }
+  function isSaved(p, si, qi) { return !!refMap("saved")[refKey(refOf(p, si, qi))]; }
+  function wireStars(where, onChange) {
+    app.querySelectorAll("[data-star]").forEach(function (b) {
+      b.onclick = function () {
+        var x = where[+b.dataset.star], r = refOf(x.p, x.si, x.qi), k = refKey(r), m = refMap("saved");
+        if (m[k]) delete m[k]; else { r.t = Date.now(); m[k] = r; }
+        store("ts_saved", keepNewest(m, 600));
+        var on = !!m[k];
+        b.classList.toggle("on", on);
+        b.innerHTML = on ? "&#9733;" : "&#9734;";
+        b.setAttribute("aria-pressed", on);
+        b.title = on ? "Saved. Tap to remove" : "Save this question";
+        if (onChange) onChange(b, on); else notice(on ? "Saved. Find it in My progress." : "Removed from saved questions.");
+      };
+    });
+  }
+
+  // A practice test made from the student's own list, for one exam (option labels differ by exam).
+  function practicePaper(id) {
+    var m = /^practice-(mistakes|saved)-(.+)$/.exec(id), refs = m && store("ts_practice_" + id);
+    if (!refs || !refs.length) return null;
+    var groups = [], byKey = {}, needs = [], first = null;
+    refs.forEach(function (r) {
+      var x = resolveRef(r);
+      if (!x) return;
+      if (x.stub) { if (canOpen(x.p) && needs.indexOf(x.p.id) === -1) needs.push(x.p.id); return; }
+      var sec = x.p.sections[x.si];
+      if (sec.type === "written") return;
+      first = first || x.p;
+      var g = [sec.name, sec.type || "", sec.marks, sec.negative || 0, sec.markBy || ""].join("|");
+      if (!byKey[g]) {
+        byKey[g] = { sec: { name: sec.name, type: sec.type, tf: sec.tf, marks: sec.marks, negative: sec.negative, markBy: sec.markBy, questions: [] }, refs: [] };
+        groups.push(byKey[g]);
+      }
+      byKey[g].sec.questions.push(sec.questions[x.qi]);
+      byKey[g].refs.push({ pid: x.p.id, si: x.si, qi: x.qi });
+    });
+    if (!groups.length && !needs.length) return null;
+    var n = groups.reduce(function (s, g) { return s + g.sec.questions.length; }, 0);
+    var spq = (examById(m[2]).shortTests || {}).secondsPerQuestion || 120;
+    return {
+      id: id, exam: m[2], kind: "practice", free: true, needs: needs,
+      title: (m[1] === "mistakes" ? "Practise my mistakes" : "Practise saved questions") + " · " + n + " questions",
+      durationMinutes: Math.max(5, Math.round(n * spq / 60)),
+      optionLabels: first ? first.optionLabels : undefined,
+      instructions: m[1] === "mistakes"
+        ? "These are questions you answered wrongly earlier, newest first. A question leaves this list once you answer it correctly."
+        : "These are the questions you saved with the star.",
+      sections: groups.map(function (g) { return g.sec; }),
+      refs: groups.map(function (g) { return g.refs; })
+    };
+  }
+  // Open every paid test a practice needs, one after another (app only).
+  function loadAll(ids, done) {
+    if (!ids.length) return done();
+    var p = paperById(ids[0]);
+    if (!p || !p.stub) return loadAll(ids.slice(1), done);
+    loadFull(p, function () { loadAll(ids.slice(1), done); });
+  }
+  function startPractice(exam, which) {
+    var id = "practice-" + which + "-" + exam;
+    if (store("ts_attempt_" + id)) { location.replace("#/test/" + id); return; }
+    var refs = usableRefs(which, exam).slice(0, 25).map(function (r) {
+      return { pid: r.pid, si: r.si, qi: r.qi, uid: r.uid, ex: r.ex };
+    });
+    if (!refs.length) { location.replace("#/progress"); return; }
+    store("ts_practice_" + id, refs);
+    store("ts_result_" + id, null);
+    location.replace("#/instructions/" + id);
+  }
+
+  // Saved questions of one exam, with the answer behind a tap.
+  function viewSaved(exam) {
+    var refs = usableRefs("saved", exam), needs = [];
+    refs.forEach(function (r) { var x = resolveRef(r); if (x.stub && needs.indexOf(x.p.id) === -1) needs.push(x.p.id); });
+    if (needs.length) return loadAll(needs, function () { viewSaved(exam); });
+    var html = '<main><div class="wrap"><a class="back" href="#/progress">&larr; My progress</a>' +
+      '<div class="page-head"><h1>Saved questions</h1><p>' + esc(examById(exam).name) + " &middot; " + refs.length +
+      " saved. Tap the star to remove a question.</p></div>";
+    if (!refs.length) html += '<div class="empty">Nothing saved yet. Tap &#9734; beside a question, in a test or in its solutions.</div>';
+    else html += '<div class="actions"><a class="btn btn-primary" href="#/practise/' + esc(exam) + '/saved">Practise these as a test</a></div>';
+    var where = [];
+    refs.forEach(function (r) {
+      var x = resolveRef(r), sec = x.p.sections[x.si], q = sec.questions[x.qi];
+      where.push(x);
+      var ans = sec.type === "written" ? "" : sec.type === "numeric" ? natKey(q)
+        : keyOf(q).map(function (i) { return "(" + optLabel(x.p, i) + ")"; }).join(", ");
+      html += '<div class="sol saved-q"><div class="qhead"><span>' + esc(x.p.title) + " &middot; Q" + (x.qi + 1) +
+        (q.topic ? " &middot; " + esc(q.subtopic || q.topic) : "") + "</span>" + starBtn(where.length - 1, true) + "</div>" +
+        '<div class="qtext">' + rich(q.q) + "</div>" + notationNote(q) +
+        (sec.type === "numeric" || sec.type === "written" ? "" : '<div class="opts">' + q.options.map(function (o, i) {
+          return '<div class="opt"><div><b>(' + optLabel(x.p, i) + ")</b> " + rich(o) + "</div></div>";
+        }).join("") + "</div>") +
+        '<details class="reveal"><summary>Show answer and solution</summary>' +
+        (ans ? '<p class="ans"><b>Answer:</b> ' + ans + "</p>" : "") +
+        (q.explanation ? '<div class="explain">' + rich(q.explanation) + "</div>" : "") + "</details></div>";
+    });
+    app.innerHTML = html + "</div></main>";
+    wireStars(where, function (b, on) { b.closest(".saved-q").classList.toggle("unsaved", !on); });
+    renderMath(app);
+    window.scrollTo(0, 0);
+  }
+
+  // Days with at least one finished test. The streak counts back from today (or from yesterday).
+  function dayStr(t) {
+    var d = new Date(t);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function activeDays() {
+    var days = store("ts_days");
+    if (!days) {   // first run: rebuild from the saved attempts
+      var set = {};
+      papers.forEach(function (p) { historyOf(p).forEach(function (h) { if (h.date) set[dayStr(h.date)] = 1; }); });
+      days = Object.keys(set).sort();
+      store("ts_days", days);
+    }
+    return days;
+  }
+  function markToday() {
+    var days = activeDays(), t = dayStr(Date.now());
+    if (days.indexOf(t) === -1) { days.push(t); store("ts_days", days.slice(-400)); }
+  }
+  function streakInfo() {
+    var set = {};
+    activeDays().forEach(function (d) { set[d] = 1; });
+    var d = new Date(), today = !!set[dayStr(d)], n = 0, week = [];
+    for (var i = 6; i >= 0; i--) { var w = new Date(); w.setDate(w.getDate() - i); week.push(!!set[dayStr(w)]); }
+    if (!today) d.setDate(d.getDate() - 1);
+    while (set[dayStr(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return { n: n, today: today, week: week };
+  }
+  function streakStrip() {
+    var s = streakInfo();
+    return '<div class="streak">' +
+      '<span class="streak-n"><span aria-hidden="true">&#128293;</span> <b>' + s.n + "-day</b> streak</span>" +
+      '<span class="week" title="Last 7 days, today on the right">' + s.week.map(function (on) { return "<i" + (on ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" +
+      '<span class="goal' + (s.today ? " ok" : "") + '">Today&rsquo;s goal: 1 test ' + (s.today ? "&#10003; done" : "&middot; not yet") + "</span></div>";
+  }
+
+  // Accuracy by subject over the latest attempt of every test of an exam.
+  function subjectReport(exam) {
+    var by = {}, names = [];
+    papersOf(exam).forEach(function (p) {
+      if (p.kind === "bank") return;
+      var res = store("ts_result_" + p.id);
+      if (!res || !res.perQ) return;
+      p.sections.forEach(function (sec, si) {
+        if (sec.type === "written") return;
+        sec.questions.forEach(function (q, qi) {
+          var st = res.perQ[si + "-" + qi];
+          if (!q.topic || (st !== "ok" && st !== "bad")) return;
+          if (!by[q.topic]) { by[q.topic] = { ok: 0, n: 0 }; names.push(q.topic); }
+          by[q.topic].n++;
+          if (st === "ok") by[q.topic].ok++;
+        });
+      });
+    });
+    var rows = names.filter(function (t) { return by[t].n >= 3; }).map(function (t) {
+      return { name: t, ok: by[t].ok, n: by[t].n, pct: Math.round(100 * by[t].ok / by[t].n) };
+    }).sort(function (a, b) { return a.pct - b.pct || b.n - a.n; });
+    if (!rows.length) return "";
+    var weak = rows[0].pct < 60 ? rows[0] : null;
+    var topic = weak && topicsOf(exam).filter(function (t) { return t.match === weak.name; })[0];
+    return '<div class="subj-report">' + rows.map(function (r) {
+      return '<div class="subj' + (r === weak ? " weak" : "") + '"><span class="subj-name">' + esc(r.name) + "</span>" +
+        '<span class="subj-bar"><i style="width:' + r.pct + '%"></i></span>' +
+        '<span class="subj-pct">' + r.pct + "% <small>" + r.ok + "/" + r.n + "</small></span></div>";
+    }).join("") +
+      (weak ? '<p class="subj-tip">Focus next on <b>' + esc(weak.name) + "</b>." +
+        (topic ? ' <a href="#/topic/' + esc(exam) + "/" + esc(topic.slug) + '">Its topic tests &rarr;</a>' : "") + "</p>" : "") +
+      "</div>";
+  }
+
   function viewInstructions(paperId) {
     var p = paperById(paperId);
     if (!p) return notFound();
     if (!canOpen(p)) return viewUnlock(p.id);
     if (p.stub) return loadFull(p, function () { viewInstructions(paperId); });
+    if (p.needs && p.needs.length) return loadAll(p.needs, function () { viewInstructions(paperId); });
     var s = examOf(p);
     var rows = p.sections.map(function (sec) {
       return "<tr><td>" + esc(sec.name) + "</td><td>" + sec.questions.length + "</td><td>" +
@@ -3843,6 +4134,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     if (!p) return notFound();
     if (!canOpen(p)) return viewUnlock(p.id);
     if (p.stub) return loadFull(p, function () { viewTest(paperId); });
+    if (p.needs && p.needs.length) return loadAll(p.needs, function () { viewTest(paperId); });
     var key = "ts_attempt_" + p.id;
     var st = store(key);
     if (!st) {
@@ -3851,6 +4143,15 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     }
     var endAt = st.start + p.durationMinutes * 60000;
     var save = function () { store(key, st); };
+    // Time on each question: the time between one screen and the next, at most 15 minutes a visit.
+    st.time = st.time || {};
+    st.cur = null;
+    function lap(next) {
+      var now = Date.now();
+      if (st.cur) st.time[st.cur] = (st.time[st.cur] || 0) + Math.min(now - st.at, 900000);
+      st.cur = next;
+      st.at = now;
+    }
 
     function sec() { return p.sections[st.sec]; }
     function qid(si, qi) { return si + "-" + qi; }
@@ -3868,6 +4169,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       var q = s.questions[st.q];
       var id = qid(st.sec, st.q);
       st.visited[id] = true;
+      lap(id);
       save();
       var chosen = st.answers[id] || [];
       var multi = s.type === "multiple";
@@ -3916,7 +4218,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         (p.sections.length > 1 || multi ? '<div class="part-rule ' + partRule(s).cls + '"><b class="part-name">' + esc(s.name) + "</b> " +
           partRule(s).head + '<span class="part-marks">' + partRule(s).marks + "</span></div>" : "") +
         '<div class="qhead"><span><b>Q ' + (st.q + 1) + "</b> / " + s.questions.length +
-        (q.topic ? " &middot; " + esc(q.subtopic || q.topic) : "") + "</span>" +
+        (q.topic ? " &middot; " + esc(q.subtopic || q.topic) : "") + starBtn(0, isSaved(p, st.sec, st.q)) + "</span>" +
         "<span>" + (written ? "Self-check &middot; no marks" :
           "+" + fmtMark(qMarks(s, q)) + (qNeg(s, q) ? " / &minus;" + fmtMark(qNeg(s, q)) : " &middot; no negative") +
           (num ? " &middot; type a number" : multi ? " &middot; one or more correct" : s.tf ? " &middot; true or false" : " &middot; single correct")) + "</span></div>" +
@@ -3998,6 +4300,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         draw();
       };
       document.getElementById("submit").onclick = function () { confirmSubmit(false); };
+      wireStars([{ p: p, si: st.sec, qi: st.q }]);
       tick();
       renderMath(app);
       window.scrollTo(0, 0);
@@ -4044,8 +4347,10 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     function finish(timeUp) {
       clearInterval(timerHandle);
       timerHandle = null;
+      lap(null);
       var res = evaluate(p, st.answers);
       res.answers = st.answers;
+      res.time = st.time;
       res.timeTaken = Math.min(Date.now(), endAt) - st.start;
       res.date = Date.now();
       res.timeUp = !!timeUp;
@@ -4053,6 +4358,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       var hist = (store("ts_hist_" + p.id) || []).concat([{ score: res.score, max: maxMarks(p), correct: res.correct,
         wrong: res.wrong, skipped: res.skipped, time: res.timeTaken, date: res.date }]);
       store("ts_hist_" + p.id, hist.slice(-30));
+      recordOutcome(p, res);
       store(key, null);
       location.hash = "#/result/" + p.id;
     }
@@ -4070,6 +4376,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       if (!canOpen(p)) return viewUnlock(p.id);
       return loadFull(p, function () { viewResult(paperId); });
     }
+    if (p.needs && p.needs.length) return loadAll(p.needs, function () { viewResult(paperId); });
     var res = store("ts_result_" + p.id);
     if (!res) { location.hash = "#/instructions/" + p.id; return; }
     var s = examOf(p);
@@ -4078,6 +4385,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var accuracy = attempted ? Math.round((res.correct / attempted) * 100) : 0;
     var labels = { ok: "Correct", bad: "Wrong", skip: "Not answered", void: "Not evaluated (over limit)", self: "Self-check" };
     var scored = p.sections.filter(function (x) { return x.type !== "written"; });
+    var nMiss = countRefs("mistakes", p.exam || p.subject);
 
     var secRows = res.sections.filter(function (r, i) { return p.sections[i].type !== "written"; }).map(function (r) {
       return "<tr><td>" + esc(r.name) + "</td><td>" + r.correct + "</td><td>" + r.wrong + "</td><td>" +
@@ -4106,7 +4414,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
           t.skip + "</td><td>" + (att ? Math.round((t.ok / att) * 100) + "%" : "&ndash;") + "</td></tr>";
       }).join("") + "</table></div>";
 
-    var sols = "";
+    var sols = "", where = [];
     p.sections.forEach(function (sec, si) {
       if (p.sections.length > 1) sols += '<h3 class="sol-part">' + esc(sec.name) +
         ' <small class="sol-rule ' + partRule(sec).cls + '">' + partRule(sec).short + "</small></h3>";
@@ -4125,9 +4433,12 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         if (sec.type === "numeric") opts = '<div class="nat-sol">' +
           (given.length ? '<div class="opt ' + (status === "ok" ? "right" : "wrong") + '"><div><b>Your answer:</b> ' + esc(given[0]) + "</div></div>" : "") +
           '<div class="opt right"><div><b>Correct answer:</b> ' + natKey(q) + "</div></div></div>";
-        sols += '<div class="sol"><div class="qhead"><span>Q' + (qi + 1) + (q.topic ? " &middot; " + esc(q.subtopic || q.topic) : "") +
-          (q.source ? " &middot; from " + esc(q.source) : "") + "</span>" +
-          '<span class="badge ' + status + '">' + labels[status] + "</span></div>" +
+        where.push({ p: p, si: si, qi: qi });
+        var spent = res.time && res.time[id];
+        sols += '<div class="sol" id="sol-' + id + '"><div class="qhead"><span>Q' + (qi + 1) + (q.topic ? " &middot; " + esc(q.subtopic || q.topic) : "") +
+          (q.source ? " &middot; from " + esc(q.source) : "") + starBtn(where.length - 1, isSaved(p, si, qi)) + "</span>" +
+          "<span>" + (spent ? '<span class="qtime" title="Time you spent on this question">&#9201; ' + fmtTime(spent / 1000) + "</span> " : "") +
+          '<span class="badge ' + status + '">' + labels[status] + "</span></span></div>" +
           '<div class="qtext">' + rich(q.q) + "</div>" + notationNote(q) +
           '<div class="opts">' + opts + "</div>" +
           (q.explanation ? '<div class="explain">' + (/^<div/.test(q.explanation) ? "" : "<b>Solution.</b> ") + rich(q.explanation) + "</div>" : "") +
@@ -4150,22 +4461,48 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       (scored.length > 1 || res.ignored ?
         '<div class="table-wrap"><table class="scheme"><tr><th>Part</th><th>Correct</th><th>Wrong</th>' +
         "<th>Not answered</th><th>Over limit</th><th>Marks</th></tr>" + secRows + "</table></div>" : "") +
+      timeLine(p, res) +
       topicTable +
       attemptsTable(p) +
       '<div class="actions">' + (store("ts_attempt_" + p.id)
         ? '<a class="btn btn-primary" href="#/test/' + esc(p.id) + '">Resume your new attempt</a>'
         : '<a class="btn btn-primary" href="#/instructions/' + esc(p.id) + '">Re-attempt</a>') +
       '<button class="btn btn-ghost" id="to-sols" type="button">Review solutions</button>' +
+      (nMiss ? '<a class="btn btn-ghost" href="#/practise/' + esc(p.exam || p.subject) + '/mistakes">Practise mistakes (' + nMiss + ")</a>" : "") +
       '<a class="btn btn-ghost" href="#/progress">My progress</a>' +
       '<a class="btn btn-ghost" href="' + listLink(p) + '">More tests</a></div>' +
       "</div>" +
       '<div class="panel" style="margin-top:20px" id="sols-panel"><h2>Solutions</h2>' + sols + suggestBox(p) + "</div>" +
       "</div></main>";
+    wireStars(where);
+    app.querySelectorAll("[data-goto]").forEach(function (b) {
+      b.onclick = function () { document.getElementById("sol-" + b.dataset.goto).scrollIntoView({ behavior: "smooth", block: "start" }); };
+    });
     document.getElementById("to-sols").onclick = function () {
       document.getElementById("sols-panel").scrollIntoView({ behavior: "smooth", block: "start" });
     };
     renderMath(app);
     window.scrollTo(0, 0);
+  }
+
+  // Result page: average time per question and the three slowest, each a link to its solution.
+  function timeLine(p, res) {
+    if (!res.time) return "";
+    var list = [];
+    p.sections.forEach(function (sec, si) {
+      if (sec.type === "written") return;
+      sec.questions.forEach(function (_, qi) {
+        var ms = res.time[si + "-" + qi];
+        if (ms >= 1000) list.push({ id: si + "-" + qi, ms: ms, label: (p.sections.length > 1 ? sec.name + " " : "") + "Q" + (qi + 1) });
+      });
+    });
+    if (!list.length) return "";
+    var avg = list.reduce(function (s, x) { return s + x.ms; }, 0) / list.length;
+    list.sort(function (a, b) { return b.ms - a.ms; });
+    return '<p class="time-line">&#9201; <b>' + fmtTime(avg / 1000) + "</b> average per question you opened &middot; Longest: " +
+      list.slice(0, 3).map(function (x) {
+        return '<button type="button" class="linkish" data-goto="' + x.id + '">' + esc(x.label) + "</button> (" + fmtTime(x.ms / 1000) + ")";
+      }).join(", ") + "</p>";
   }
 
   function notFound() {
@@ -4188,6 +4525,8 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     else if (view === "signin") viewSignIn(arg);
     else if (view === "account") viewAccount();
     else if (view === "progress") viewProgress();
+    else if (view === "practise") startPractice(arg, decodeURIComponent(parts[2] || "mistakes"));
+    else if (view === "saved") viewSaved(arg);
     else if (view === "thanks") viewThanks();
     else if (view === "series") viewSeries(arg, decodeURIComponent(parts[2] || "full"));
     else if (view === "topic") viewTopic(arg, decodeURIComponent(parts[2] || ""));
