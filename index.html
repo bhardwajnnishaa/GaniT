@@ -2076,7 +2076,7 @@ window.SITE = {
     { q: "Is there negative marking?", a: "Yes, as in each exam. HPSC: +1 and −0.25. MPPSC: +4 and −1. CSIR NET, IIT JAM and TIFR follow their own papers, and each test's instructions page shows its scheme. A question you leave blank scores 0." },
     { q: "What is concept mode?", a: "In revision short tests each statement is a separate option. You tick every correct one. You score only when all your ticks are right, which builds exact understanding." },
     { q: "Is my progress saved?", a: "Yes. Answers are saved while you test, so you can close the page and resume. Scores and solutions stay on your device." },
-    { q: "Which exams are coming next?", a: "IIT-JEE and the MPSC, RPSC and UPPSC Assistant Professor papers. They are listed under “Coming next” on the home page." }
+    { q: "Which exams are coming next?", a: "IIT-JEE and the RPSC and UPPSC Assistant Professor papers. They are listed under “Coming next” on the home page." }
   ],
 
   // Paid access. Free tests are open to everyone; the rest open with an unlock
@@ -2357,14 +2357,6 @@ window.SITE = {
       symbol: "π",
       hue: "#a4561a",
       facts: ["JEE Main", "JEE Advanced"]
-    },
-    {
-      id: "mpsc",
-      name: "MPSC Assistant Professor",
-      full: "Maharashtra Public Service Commission — Mathematics",
-      symbol: "∂",
-      hue: "#2f7f55",
-      facts: ["Subject test", "MCQ"]
     },
     {
       id: "rpsc",
@@ -4645,7 +4637,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         a: "Marking follows each exam's pattern:<ul>" + marking + "</ul>A question left blank scores 0. Each test's instructions page shows its exact scheme." },
       { k: ["syllabus", "topics", "chapters", "pattern", "notification", "eligibility", "cutoff", "cut off"],
         a: "Each exam's official notification gives its syllabus, pattern and eligibility. Our papers follow those patterns, and the topic-wise tests in each exam list the subjects covered. Open an exam from the home page to see its subjects." },
-      { k: ["exam", "exams", "jam", "csir", "net", "tifr", "hpsc", "jee", "mpsc", "rpsc", "uppsc", "available", "coming", "covered"],
+      { k: ["exam", "exams", "jam", "csir", "net", "tifr", "hpsc", "jee", "mppsc", "mp", "rpsc", "uppsc", "available", "coming", "covered"],
         chip: "Exams covered",
         a: "Live now:<ul>" + counts + "</ul>" + (later.length ? "Coming next: " + list(later.map(function (e) { return esc(e.name); })) + "." : "") },
       { k: ["mistake", "mistakes", "wrong", "practise", "practice", "weak", "galti", "galat"],
