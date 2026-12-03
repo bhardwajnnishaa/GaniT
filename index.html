@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="iti Siddham">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="description" content="Previous-year question tests for IIT JAM, CSIR NET, TIFR GS and HPSC mathematics, with full solutions.">
+<meta name="description" content="Mathematics tests for IIT JAM, CSIR NET, TIFR GS, HPSC and MPPSC, with full solutions. Free tests work offline.">
 <script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
 </head>
 <body>
@@ -2012,6 +2012,20 @@ html.in-test .help-fab, html.in-test .help-box { display: none; }
   .help-fab span { width: 26px; height: 26px; font-size: .95rem; }
   .help-box { bottom: 58px; right: 12px; }
 }
+
+/* ---------- install choice, offline status ---------- */
+.install-tip { align-items: flex-start; }
+.install-tip .it-body { flex: 1; min-width: 0; }
+.install-tip .it-body p { margin: 0; }
+.install-tip .it-sub { font-size: .84rem; opacity: .85; margin-top: 2px !important; }
+.install-tip .it-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.install-tip .it-how { margin-top: 8px !important; font-size: .86rem; padding: 6px 8px; border-radius: 8px; background: rgba(217,162,27,.14); }
+.install-link { text-decoration: none; font-weight: 700; }
+.net-pill { position: fixed; bottom: 14px; left: 12px; max-width: calc(100% - 84px); overflow: hidden; text-overflow: ellipsis; z-index: 70; padding: 5px 12px; border-radius: 999px;
+  background: #3a3426; color: #f6eedb; font-size: .8rem; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.2); white-space: nowrap; }
+html.in-test .net-pill { display: none; }
+html.offline a[href^="https://wa.me"]::after, html.offline a[href^="#/unlock"]::after, html.offline .needs-net::after {
+  content: " \00b7  needs internet"; font-size: .78em; font-weight: 600; opacity: .8; }
 </style>
 
   <header class="site">
@@ -2075,6 +2089,7 @@ window.SITE = {
     { q: "When does my plan start and end?", a: "Your plan starts on the day you enter the unlock code. The Unlock page shows the date it ends. There is no auto-renewal; to continue, choose a plan again." },
     { q: "Is there negative marking?", a: "Yes, as in each exam. HPSC: +1 and −0.25. MPPSC: +4 and −1. CSIR NET, IIT JAM and TIFR follow their own papers, and each test's instructions page shows its scheme. A question you leave blank scores 0." },
     { q: "What is concept mode?", a: "In revision short tests each statement is a separate option. You tick every correct one. You score only when all your ticks are right, which builds exact understanding." },
+    { q: "Does it work without internet?", a: "Yes, for the free tests. After one visit with internet, the free tests, their solutions and your progress open even offline. Add it to your home screen for an app-like experience. Paid tests, payment and WhatsApp need internet; paid questions are never stored on the phone." },
     { q: "Is my progress saved?", a: "Yes. Answers are saved while you test, so you can close the page and resume. Scores and solutions stay on your device." },
     { q: "Which exams are coming next?", a: "IIT-JEE and the RPSC and UPPSC Assistant Professor papers. They are listed under “Coming next” on the home page." }
   ],
@@ -4647,7 +4662,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         a: 'Tap the &#9734; beside any question, in a test or in its solutions. Your saved questions are in <a href="#/progress">My progress</a>. You can read them with answers, or practise them as a test.' },
       { k: ["resume", "close", "closed", "continue", "saved", "lost", "lose", "delete", "deleted", "clear", "gone", "internet", "offline", "network", "phone", "device", "laptop", "data"],
         chip: "Is my progress saved?",
-        a: "Yes. Your answers are saved on this device as you go. If you close the page, open the same test again and tap <b>Resume</b>. You need internet to open the site. Scores stay on this device and browser, so clearing browser data removes them." },
+        a: "Yes. Your answers are saved on this device as you go. If you close the page, open the same test again and tap <b>Resume</b>. After your first visit with internet, the <b>free tests work offline</b> too. Paid tests, payment and WhatsApp need internet. Scores stay on this device and browser, so clearing browser data removes them." },
       { k: ["progress", "streak", "history", "score", "scores", "result", "results", "report", "accuracy", "subject"],
         a: '<a href="#/progress">My progress</a> shows every test you started or finished, your daily streak, and your accuracy in each subject. Open any result for its solutions and the time you spent on each question.' },
       { k: ["timer", "submit", "palette", "review", "instructions", "attempt", "reattempt", "re attempt", "works"],
@@ -4658,7 +4673,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       { k: ["doubt", "solve", "explain", "solution", "samajh", "understand", "question", "answer", "help me"],
         a: "Every test has a full solution for each question. Open the result and tap <b>Review solutions</b>. If a solution is still unclear, send the test name and question number" + (wa ? " on " + wa : "") + ". We reply as soon as we can." },
       { k: ["install", "app", "home", "screen", "android", "apk", "download", "iphone", "ios"],
-        a: "On Android Chrome, open the menu (&#8942;) and tap <b>Add to Home screen</b>. On iPhone Safari, tap Share, then <b>Add to Home Screen</b>. It then opens like an app." },
+        a: "Tap <b>&#128241; Add to Home screen</b> at the bottom of any page. On Android Chrome it installs in one tap. On iPhone, use Safari: tap Share, then <b>Add to Home Screen</b>. It opens like an app, and the free tests work without internet." },
       { k: ["contact", "whatsapp", "call", "number", "email", "talk", "baat", "support"],
         chip: "Contact us",
         a: wa ? "Write to us on " + wa + ". We usually reply the same day." : "Contact details will appear here soon." },
@@ -4769,6 +4784,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     logo.setAttribute("aria-label", nm + " home");
     setupTheme();
     setupProtection();
+    if (typeof document.querySelector === "function") netWatch();
     if (ONLINE) initOnline();
     else if (typeof document.querySelector === "function" && document.querySelector('link[rel="manifest"]')) installTip();   // installable free site
     // Footer: one line per entry.
@@ -4981,36 +4997,96 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   }
 
   // A one-time tip on phones: put the site on the home screen like an app (no store needed).
+  // First visit: one clear choice, "Add to Home screen" or "Use in browser". Remembered, never repeated.
+  // A footer link reopens it later. After the first visit the free tests also work without internet.
   function installTip() {
     if (IN_APP) return;
     var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone;
-    if (standalone || store("ts_install_tip")) return;
+    if (standalone) return;
     var ua = navigator.userAgent || "";
     var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var iosSafari = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    var webview = /FBAN|FBAV|Instagram|Line\/|; wv\)|WhatsApp/.test(ua);
     var deferred = null;
-    function show(html, onInstall) {
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
+    window.addEventListener("appinstalled", function () {
+      store("ts_install_tip", "app");
+      var bar = document.getElementById("install-tip");
+      if (bar) bar.remove();
+      notice("Installed. Open " + SITE.name + " from your home screen.");
+    });
+    function howTo() {
+      if (iosSafari) return "Tap <b>Share</b> <span aria-hidden=\"true\">&#x2191;&#xFE0E;</span> at the bottom of Safari, then <b>Add to Home Screen</b>.";
+      if (ios) return "Open this page in <b>Safari</b>, tap <b>Share</b> <span aria-hidden=\"true\">&#x2191;&#xFE0E;</span>, then <b>Add to Home Screen</b>.";
+      if (webview) return "Open this page in <b>Chrome</b> first (menu &#8942; &rarr; <b>Open in Chrome</b>), then choose <b>Add to Home screen</b>.";
+      return "Open the browser menu (&#8942;), then tap <b>Add to Home screen</b> or <b>Install app</b>.";
+    }
+    function openSheet() {
       if (document.getElementById("install-tip")) return;
       var bar = document.createElement("div");
-      bar.id = "install-tip"; bar.className = "install-tip"; bar.setAttribute("role", "note");
-      bar.innerHTML = '<img class="it-icon" src="icons/apple-touch-icon.png" alt="" width="38" height="38"><p>' + html + "</p>" +
-        (onInstall ? '<button class="btn btn-mark btn-sm" id="it-go" type="button">Install</button>' : "") +
+      bar.id = "install-tip"; bar.className = "install-tip"; bar.setAttribute("role", "dialog"); bar.setAttribute("aria-label", "How to use " + SITE.name);
+      bar.innerHTML = '<img class="it-icon" src="icons/apple-touch-icon.png" alt="" width="38" height="38">' +
+        '<div class="it-body"><p><b>How would you like to use ' + esc(SITE.name) + '?</b></p>' +
+        '<p class="it-sub">On the home screen it opens like an app, and free tests work even without internet.</p>' +
+        '<div class="it-actions"><button class="btn btn-mark btn-sm" id="it-app" type="button">Add to Home screen</button>' +
+        '<button class="btn btn-ghost btn-sm" id="it-web" type="button">Use in browser</button></div>' +
+        '<p class="it-how" id="it-how" hidden></p></div>' +
         '<button class="it-x" id="it-x" type="button" aria-label="Close">&times;</button>';
       document.body.appendChild(bar);
-      document.getElementById("it-x").onclick = function () { store("ts_install_tip", 1); bar.remove(); };
-      var go = document.getElementById("it-go");
-      if (go) go.onclick = function () { store("ts_install_tip", 1); bar.remove(); onInstall(); };
+      var close = function (v) { store("ts_install_tip", v); bar.remove(); };
+      document.getElementById("it-x").onclick = function () { close("web"); };
+      document.getElementById("it-web").onclick = function () { close("web"); notice("Fine. You can add it to the home screen any time from the link at the bottom."); };
+      document.getElementById("it-app").onclick = function () {
+        if (deferred) {
+          var d = deferred; deferred = null;
+          d.prompt();
+          (d.userChoice || Promise.resolve({})).then(function (c) { if (c.outcome === "accepted") close("app"); });
+          return;
+        }
+        var how = document.getElementById("it-how");
+        how.innerHTML = howTo(); how.hidden = false;
+        store("ts_install_tip", "help");
+      };
     }
-    if (ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)) {
-      setTimeout(function () {
-        show("<b>Get the app:</b> tap <b>Share</b> <span aria-hidden=\"true\">&#x2191;&#xFE0E;</span> below, then <b>Add to Home Screen</b>.");
-      }, 4000);
+    setTimeout(function () {   // after boot has drawn the footer
+      var foot = document.getElementById("footer");
+      if (!foot || document.getElementById("install-link")) return;
+      foot.insertAdjacentHTML("beforeend", '<span><a href="#" class="install-link" id="install-link">&#128241; Add to Home screen</a></span>');
+      document.getElementById("install-link").onclick = function (ev) {
+        ev.preventDefault(); var b = document.getElementById("install-tip"); if (b) b.remove(); openSheet();
+      };
+    }, 0);
+    if (!store("ts_install_tip")) setTimeout(function () {
+      if (!document.documentElement.classList.contains("in-test")) openSheet();
+    }, 3500);
+  }
+
+  // Internet status: a small pill when offline, and "needs internet" on what cannot work then.
+  function netWatch() {
+    var root = document.documentElement;
+    function update(first) {
+      var off = navigator.onLine === false;
+      root.classList.toggle("offline", off);
+      var pill = document.getElementById("net-pill");
+      if (off && !pill) {
+        pill = document.createElement("div");
+        pill.id = "net-pill"; pill.className = "net-pill"; pill.setAttribute("role", "status");
+        pill.innerHTML = "&#9675; Offline &middot; free tests still work";
+        document.body.appendChild(pill);
+      } else if (!off && pill) pill.remove();
+      if (!first && !off) notice("Back online.");
     }
-    window.addEventListener("beforeinstallprompt", function (e) {
-      e.preventDefault(); deferred = e;
-      show("<b>Get the " + esc(SITE.name) + " app</b> on your home screen. No download from a store.", function () {
-        deferred.prompt(); deferred = null;
-      });
-    });
+    window.addEventListener("online", function () { update(false); });
+    window.addEventListener("offline", function () { update(false); });
+    update(true);
+    // Tell the student once when the free tests have been saved for offline use.
+    if (navigator.serviceWorker && navigator.serviceWorker.ready && document.querySelector('link[rel="manifest"]') && !ONLINE) {
+      navigator.serviceWorker.ready.then(function () {
+        if (store("ts_offline_ready")) return;
+        store("ts_offline_ready", 1);
+        setTimeout(function () { notice("Saved on this device: the free tests now open even without internet."); }, 6000);
+      }).catch(function () {});
+    }
   }
 
   // Each sign-in is one device. The account keeps the last two, e.g. a phone and a laptop.
@@ -5131,7 +5207,8 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         return viewUnlock(p.id);
       }
       app.innerHTML = '<main><div class="wrap"><div class="panel loading-panel"><p>' +
-        esc((err && err.message) || "Could not open this test. Please check your internet and try again.") +
+        esc(navigator.onLine === false ? "This test needs internet. Paid tests are never stored on the phone, so they open only when you are online. Free tests work offline." :
+          (err && err.message) || "Could not open this test. Please check your internet and try again.") +
         '</p><a class="btn btn-primary" href="#/">Back</a></div></div></main>';
     });
   }
