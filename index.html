@@ -1968,6 +1968,29 @@ html.in-test .install-tip { display: none; }
 .saved-q.unsaved { opacity: .5; }
 .reveal summary { cursor: pointer; font-weight: 700; margin-top: 8px; }
 .reveal .ans { margin: 8px 0; }
+
+/* ---------- help bot ---------- */
+.help-fab { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink, inherit);
+  font: inherit; font-weight: 700; font-size: .9rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); cursor: pointer; }
+.help-fab span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mark); color: #1b1b1b; font-size: .8rem; }
+.help-box { position: fixed; right: 16px; bottom: 64px; z-index: 41; width: min(360px, calc(100vw - 32px)); max-height: min(520px, calc(100vh - 96px));
+  display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.18); overflow: hidden; }
+.help-box[hidden] { display: none; }
+.help-head { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.help-head small { color: var(--muted); font-size: .78rem; flex: 1; }
+.help-x { background: none; border: 0; font-size: 1.3rem; line-height: 1; color: var(--muted); cursor: pointer; }
+.help-log { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: .9rem; }
+.help-msg { max-width: 88%; padding: 8px 10px; border-radius: 10px; line-height: 1.45; }
+.help-msg.bot { background: var(--surface-2); align-self: flex-start; }
+.help-msg.me { background: var(--accent); color: var(--surface); align-self: flex-end; }
+.help-msg ul { margin: 4px 0; padding-left: 18px; }
+.help-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 12px; border-top: 1px solid var(--line); }
+.help-chip { border: 1px solid var(--line); background: none; color: inherit; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .8rem; cursor: pointer; }
+.help-form { display: flex; gap: 6px; padding: 8px 12px 12px; }
+.help-form input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: var(--surface); color: inherit; }
+html.in-test .help-fab, html.in-test .help-box { display: none; }
+@media print { .help-fab, .help-box { display: none; } }
 </style>
 
   <header class="site">
@@ -4505,6 +4528,152 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       }).join(", ") + "</p>";
   }
 
+  // ---------- help bot: answers about the site, from the site's own data (no AI, nothing sent anywhere) ----------
+  function helpAnswers() {
+    var live = SITE.exams.filter(function (e) { return papersOf(e.id).length; });
+    var later = SITE.exams.filter(function (e) { return !papersOf(e.id).length; });
+    var wa = ACCESS.whatsapp ? '<a href="' + waLink("help") + '" target="_blank" rel="noopener">WhatsApp ' + esc(ACCESS.whatsapp) + "</a>" : "";
+    var list = function (xs) { return xs.length > 1 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs[0] || ""; };
+    var plans = PLANS.map(function (x) { return "<b>&#8377;" + esc(x.price) + "</b> for " + esc(x.label); });
+
+    // Free tests, counted from the loaded papers.
+    var free = live.map(function (e) {
+      var n = papersOf(e.id).filter(function (p) { return p.free && p.kind !== "bank"; }).length;
+      return n ? "<li><b>" + esc(e.name) + ":</b> " + n + " free test" + (n > 1 ? "s" : "") + "</li>" : "";
+    }).join("");
+
+    // Marking, read from the first full paper of each exam that has its questions.
+    var marking = live.map(function (e) {
+      var p = papersOf(e.id).filter(function (x) { return (x.kind || "full") === "full" && !x.stub; })[0];
+      if (!p) return "";
+      return "<li><b>" + esc(e.name) + ":</b> " + p.sections.filter(function (s) { return s.type !== "written"; }).map(function (s) {
+        return (p.sections.length > 1 ? esc(s.name) + ": " : "") + "+" + marksText(s) + ", wrong " + (negText(s) === "0" ? "0" : negText(s));
+      }).join("; ") + "</li>";
+    }).join("");
+
+    var counts = live.map(function (e) {
+      var ps = papersOf(e.id).filter(function (p) { return p.kind !== "bank"; });
+      return "<li><b>" + esc(e.name) + ":</b> " + ps.length + " tests</li>";
+    }).join("");
+
+    var buy = SITE.publicDemo
+      ? "Paid plans open very soon. All free tests are open now, with full solutions." + (wa ? " Message us on " + wa + " to be told first." : "")
+      : ONLINE
+        ? 'Open the <a href="#/unlock">Unlock page</a>, choose a plan and follow the steps shown there.'
+        : 'Open the <a href="#/unlock">Unlock page</a> and choose a plan. Pay by UPI and send the payment screenshot' +
+          (wa ? " on " + wa : "") + ". You will get a personal unlock code. Enter it on the same page.";
+
+    return [
+      { k: ["price", "cost", "fee", "fees", "plan", "plans", "199", "299", "kitna", "kitne", "paisa", "paise", "rupee", "rs", "charge", "subscription", "month"],
+        chip: "Plans and price",
+        a: "Plans: " + list(plans) + ". Every plan opens every test (full papers, short tests and topic tests) with all solutions. There is no auto-renewal." },
+      { k: ["buy", "pay", "payment", "unlock", "upi", "purchase", "code", "kaise", "khareed", "kharid", "access", "paid", "locked", "lock"],
+        chip: "How to buy",
+        a: buy },
+      { k: ["free", "muft", "trial", "demo", "without paying"],
+        chip: "Free tests",
+        a: "These are free, with full solutions:<ul>" + free + "</ul>Look for the <b>Free</b> badge in each exam." },
+      { k: ["start", "end", "expire", "expiry", "valid", "validity", "renew", "days", "khatam"],
+        a: "Your plan starts on the day it is given to you and runs for the months you chose. The Unlock page shows the end date. There is no auto-renewal. To continue, choose a plan again." },
+      { k: ["negative", "marking", "marks", "minus", "penalty", "scheme", "cut"],
+        chip: "Marking scheme",
+        a: "Marking follows each exam's pattern:<ul>" + marking + "</ul>A question left blank scores 0. Each test's instructions page shows its exact scheme." },
+      { k: ["syllabus", "topics", "chapters", "pattern", "notification", "eligibility", "cutoff", "cut off"],
+        a: "Each exam's official notification gives its syllabus, pattern and eligibility. Our papers follow those patterns, and the topic-wise tests in each exam list the subjects covered. Open an exam from the home page to see its subjects." },
+      { k: ["exam", "exams", "jam", "csir", "net", "tifr", "hpsc", "jee", "mpsc", "rpsc", "uppsc", "available", "coming", "covered"],
+        chip: "Exams covered",
+        a: "Live now:<ul>" + counts + "</ul>" + (later.length ? "Coming next: " + list(later.map(function (e) { return esc(e.name); })) + "." : "") },
+      { k: ["mistake", "mistakes", "wrong", "practise", "practice", "weak", "galti", "galat"],
+        chip: "Practise my mistakes",
+        a: 'Every wrong answer is added to your list. Open <a href="#/progress">My progress</a> and tap <b>Mistakes to fix</b> for a practice test of up to 25 of them. A question leaves the list once you answer it correctly.' },
+      { k: ["save", "saved", "bookmark", "star", "later", "mark"],
+        a: 'Tap the &#9734; beside any question, in a test or in its solutions. Your saved questions are in <a href="#/progress">My progress</a>. You can read them with answers, or practise them as a test.' },
+      { k: ["resume", "close", "closed", "continue", "saved", "lost", "lose", "delete", "deleted", "clear", "gone", "internet", "offline", "network", "phone", "device", "laptop", "data"],
+        chip: "Is my progress saved?",
+        a: "Yes. Your answers are saved on this device as you go. If you close the page, open the same test again and tap <b>Resume</b>. You need internet to open the site. Scores stay on this device and browser, so clearing browser data removes them." },
+      { k: ["progress", "streak", "history", "score", "scores", "result", "results", "report", "accuracy", "subject"],
+        a: '<a href="#/progress">My progress</a> shows every test you started or finished, your daily streak, and your accuracy in each subject. Open any result for its solutions and the time you spent on each question.' },
+      { k: ["timer", "submit", "palette", "review", "instructions", "attempt", "reattempt", "re attempt", "works"],
+        chip: "How a test works",
+        a: "Each test runs on the real exam timer. It submits itself when time runs out. Use <b>Review</b> to mark a question and the palette to jump between questions. On the last question, <b>Finish &amp; submit</b> shows a summary first. You can re-attempt any test, and every attempt is kept." },
+      { k: ["error", "mistake in", "incorrect", "typo", "report", "galti hai"],
+        a: "Found an error in a question or solution? Use the <b>Report it on WhatsApp</b> line at the end of the solutions page. It fills in the test name for you." + (wa ? " Or write to us on " + wa + "." : "") },
+      { k: ["doubt", "solve", "explain", "solution", "samajh", "understand", "question", "answer", "help me"],
+        a: "Every test has a full solution for each question. Open the result and tap <b>Review solutions</b>. If a solution is still unclear, send the test name and question number" + (wa ? " on " + wa : "") + ". We reply as soon as we can." },
+      { k: ["install", "app", "home", "screen", "android", "apk", "download", "iphone", "ios"],
+        a: "On Android Chrome, open the menu (&#8942;) and tap <b>Add to Home screen</b>. On iPhone Safari, tap Share, then <b>Add to Home Screen</b>. It then opens like an app." },
+      { k: ["contact", "whatsapp", "call", "number", "email", "talk", "baat", "support"],
+        chip: "Contact us",
+        a: wa ? "Write to us on " + wa + ". We usually reply the same day." : "Contact details will appear here soon." },
+      { k: ["hi", "hello", "hey", "namaste", "hii", "hlo", "thanks", "thank", "ok", "okay"],
+        a: "Namaste! Ask me about plans, free tests, marking, practice or your progress. Or tap a topic below." }
+    ];
+  }
+
+  function helpReply(text) {
+    var t = " " + String(text || "").toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]+/g, " ").replace(/\s+/g, " ") + " ";
+    var best = null, top = 0;
+    helpAnswers().forEach(function (it) {
+      var s = 0;
+      it.k.forEach(function (w) { if (t.indexOf(" " + w + " ") !== -1 || (w.length > 5 && t.indexOf(w) !== -1)) s++; });
+      if (s > top) { top = s; best = it; }
+    });
+    if (best) return best.a;
+    return "I could not find an answer to that here." + (ACCESS.whatsapp
+      ? ' Please ask on <a href="' + waLink("help") + '" target="_blank" rel="noopener">WhatsApp ' + esc(ACCESS.whatsapp) + "</a>. A person will reply."
+      : "");
+  }
+
+  function initHelpBot() {
+    if (typeof document.querySelector !== "function" || !document.body) return;   // not in the build sandbox
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "help-fab";
+    btn.setAttribute("aria-label", "Help");
+    btn.innerHTML = '<span aria-hidden="true">?</span> Help';
+    var box = document.createElement("div");
+    box.className = "help-box";
+    box.hidden = true;
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Help");
+    box.innerHTML = '<div class="help-head"><b>Help</b><small>Instant answers about ' + esc(SITE.name) + '</small>' +
+      '<button type="button" class="help-x" aria-label="Close">&times;</button></div>' +
+      '<div class="help-log" aria-live="polite"></div><div class="help-chips"></div>' +
+      '<form class="help-form"><input type="text" maxlength="200" placeholder="Type your question" aria-label="Your question">' +
+      '<button class="btn btn-primary btn-sm" type="submit">Ask</button></form>';
+    document.body.appendChild(btn);
+    document.body.appendChild(box);
+    var log = box.querySelector(".help-log"), input = box.querySelector("input");
+    function say(html, who) {
+      var m = document.createElement("div");
+      m.className = "help-msg " + who;
+      if (who === "me") m.textContent = html; else m.innerHTML = html;
+      log.appendChild(m);
+      log.scrollTop = log.scrollHeight;
+    }
+    function ask(q) { say(q, "me"); say(helpReply(q), "bot"); }
+    box.querySelector(".help-chips").innerHTML = helpAnswers().map(function (x, i) {
+      return x.chip ? '<button type="button" class="help-chip" data-i="' + i + '">' + x.chip + "</button>" : "";
+    }).join("");
+    box.querySelectorAll(".help-chip").forEach(function (c) {
+      c.onclick = function () { say(c.textContent, "me"); say(helpAnswers()[+c.dataset.i].a, "bot"); };
+    });
+    box.querySelector("form").onsubmit = function (ev) {
+      ev.preventDefault();
+      var q = input.value.trim();
+      if (!q) return;
+      input.value = "";
+      ask(q);
+    };
+    btn.onclick = function () {
+      box.hidden = !box.hidden;
+      if (!box.hidden && !log.children.length) say("Namaste! I answer questions about plans, free tests, marking, practice and your progress. Tap a topic or type a question.", "bot");
+      if (!box.hidden) input.focus();
+    };
+    box.querySelector(".help-x").onclick = function () { box.hidden = true; };
+    log.addEventListener("click", function (ev) { if (ev.target.closest('a[href^="#/"]')) box.hidden = true; });
+  }
+
   function notFound() {
     app.innerHTML = '<main><div class="wrap"><div class="empty">Page not found. <a href="#/">Go home</a></div></div></main>';
   }
@@ -4550,6 +4719,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     document.getElementById("footer").innerHTML = lines.map(function (l) {
       return "<span>" + esc(l) + "</span>";
     }).join("") + '<span><a class="thanks-pill" href="#/thanks">&#10022; Special Thanks</a></span>';
+    initHelpBot();
 
     var files = window.PAPER_FILES || [];
     var pending = files.length;
