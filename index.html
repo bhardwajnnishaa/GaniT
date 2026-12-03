@@ -2028,31 +2028,25 @@ html.offline a[href^="https://wa.me"]::after, html.offline a[href^="#/unlock"]::
   content: " \00b7  needs internet"; font-size: .78em; font-weight: 600; opacity: .8; }
 
 /* ---------- home: free tests, chosen by exam ---------- */
-.free-panel { padding: 22px 22px 10px; }
-.free-head h2 { margin: 0 0 4px; }
-.free-head p { margin: 0 0 16px; color: var(--muted); font-size: .92rem; }
-.free-tabs { display: flex; gap: 4px; padding: 4px; margin: 0 0 6px; border-radius: 12px; background: var(--surface-2);
-  overflow-x: auto; scrollbar-width: none; }
-.free-tabs::-webkit-scrollbar { display: none; }
-.free-tab { flex: 1 0 auto; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: .88rem;
-  padding: 8px 12px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
-.free-tab.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-.free-list { display: block; }
-.free-list[hidden] { display: none; }
-.free-item { display: flex; align-items: center; gap: 12px; padding: 14px 2px; color: inherit; text-decoration: none;
-  border-bottom: 1px solid var(--line); }
-.free-item:last-child { border-bottom: 0; }
-.free-item .fi-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.free-item .fi-kind { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--mark); font-weight: 700; }
-.free-item .fi-title { font-size: 1rem; }
-.free-item .fi-meta { color: var(--muted); font-size: .82rem; }
-.free-item .fi-done { color: var(--good); font-weight: 700; }
-.free-item .fi-prog { color: #9a6200; font-weight: 700; }
-.free-item .fi-go { flex: 0 0 auto; font-weight: 700; font-size: .88rem; color: var(--accent); padding: 6px 12px;
-  border: 1px solid var(--line); border-radius: 999px; }
-.free-item:hover .fi-go, .free-item:focus-visible .fi-go { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.free-panel { padding: 20px 22px; }
+.free-panel h2 { margin: 0 0 4px; }
+.free-panel > p { margin: 0 0 14px; color: var(--muted); font-size: .92rem; }
+.free-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 12px; align-items: end; }
+.free-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.free-field span { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.free-field select { width: 100%; min-width: 0; font: inherit; font-size: .95rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 34px 10px 12px; appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat;
+  text-overflow: ellipsis; }
+.free-field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.free-go { padding-inline: 26px; }
 .free-pick + #exams { margin-top: 36px; }
-@media (max-width: 640px) { .free-panel { padding: 18px 16px 6px; } .free-tab { padding: 8px 10px; font-size: .84rem; } }
+@media (max-width: 640px) {
+  .free-panel { padding: 18px 16px; }
+  .free-form { grid-template-columns: 1fr; gap: 10px; }
+  .free-go { width: 100%; text-align: center; }
+}
 </style>
 
   <header class="site">
@@ -3340,6 +3334,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   }
 
   // ---------- views ----------
+  var FREE_PICK = null;
   function viewHome() {
     // Real numbers from the loaded papers (nothing invented), one row per exam.
     var live = SITE.exams.filter(function (e) { return papersOf(e.id).length; });
@@ -3409,28 +3404,27 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         if (p.kind === "quick") return p.shortSize ? "Short test" : "Concept test";
         return "Subject test";
       };
+      var freeOf = function (id) {
+        var rank = function (p) { return (p.kind || "full") === "full" ? 0 : p.kind === "quick" ? (p.shortSize ? 1 : 2) : 3; };
+        return papersOf(id).filter(function (p) { return p.free && p.kind !== "bank"; })
+          .sort(function (a, b) { return rank(a) - rank(b) || (a.shortSize || 0) - (b.shortSize || 0); });
+      };
+      var optText = function (p) {
+        var t = testStatus(p);
+        return kindName(p) + " \u2014 " + String(p.title).replace(/ \u00b7 \d+ questions$/, "") +
+          " (" + totalQuestions(p) + " Qs, " + p.durationMinutes + " min)" + (t.inProgress ? " \u00b7 in progress" : t.done ? " \u00b7 done" : "");
+      };
+      FREE_PICK = { freeOf: freeOf, optText: optText };
       html += '<section class="home-section free-pick" id="free" aria-label="Free tests">' +
-        '<div class="panel free-panel"><div class="free-head"><div><h2>Start with a free test</h2>' +
-        "<p>Select your exam. Every free test comes with complete solutions.</p></div></div>" +
-        '<div class="free-tabs" role="tablist" aria-label="Exam">' + freeExams.map(function (e) {
-          return '<button type="button" role="tab" class="free-tab' + (e.id === pick ? " on" : "") + '" data-exam="' + esc(e.id) +
-            '" aria-selected="' + (e.id === pick) + '">' + esc(e.short || e.name) + "</button>";
-        }).join("") + "</div>" +
-        freeExams.map(function (e) {
-          var list = papersOf(e.id).filter(function (p) { return p.free && p.kind !== "bank"; });
-          var rank = function (p) { return (p.kind || "full") === "full" ? 0 : p.kind === "quick" ? (p.shortSize ? 1 : 2) : 3; };
-          list.sort(function (a, b) { return rank(a) - rank(b) || (a.shortSize || 0) - (b.shortSize || 0); });
-          return '<div class="free-list" role="tabpanel" data-exam="' + esc(e.id) + '"' + (e.id === pick ? "" : " hidden") + ">" +
-            list.map(function (p) {
-              var t = testStatus(p);
-              return '<a class="free-item" href="#/' + (t.inProgress ? "test/" : "instructions/") + esc(p.id) + '">' +
-                '<span class="fi-main"><span class="fi-kind">' + kindName(p) + "</span>" +
-                '<b class="fi-title">' + esc(String(p.title).replace(/ \u00b7 \d+ questions$/, "")) + "</b>" +
-                '<small class="fi-meta">' + totalQuestions(p) + " questions &middot; " + p.durationMinutes + " min" +
-                (t.inProgress ? ' &middot; <span class="fi-prog">in progress</span>' : t.done ? ' &middot; <span class="fi-done">completed</span>' : "") + "</small></span>" +
-                '<span class="fi-go">' + (t.inProgress ? "Resume" : t.done ? "Retake" : "Start") + ' <span aria-hidden="true">&rarr;</span></span></a>';
-            }).join("") + "</div>";
-        }).join("") + "</div></section>";
+        '<div class="panel free-panel"><h2>Start with a free test</h2>' +
+        "<p>Every free test comes with complete solutions.</p>" +
+        '<div class="free-form">' +
+        '<label class="free-field"><span>Exam</span><select id="free-exam">' + freeExams.map(function (e) {
+          return '<option value="' + esc(e.id) + '"' + (e.id === pick ? " selected" : "") + ">" + esc(e.name) + "</option>";
+        }).join("") + "</select></label>" +
+        '<label class="free-field"><span>Test</span><select id="free-test"></select></label>' +
+        '<a class="btn btn-primary free-go" id="free-go" href="#/">Start</a>' +
+        "</div></div></section>";
     }
 
     // 3. Exams: live ones (and featured upcoming ones) as cards; the rest in one "coming next" line.
@@ -3550,15 +3544,24 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       var b = document.getElementById(id);
       if (b) b.onclick = function () { document.getElementById("free").scrollIntoView({ behavior: "smooth", block: "start" }); };
     });
-    app.querySelectorAll(".free-tab").forEach(function (b) {
-      b.onclick = function () {
-        store("ts_free_exam", b.dataset.exam);
-        app.querySelectorAll(".free-tab").forEach(function (x) {
-          var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on);
-        });
-        app.querySelectorAll(".free-list").forEach(function (l) { l.hidden = l.dataset.exam !== b.dataset.exam; });
+    var exSel = document.getElementById("free-exam"), testSel = document.getElementById("free-test"), go = document.getElementById("free-go");
+    if (exSel && FREE_PICK) {
+      var fillTests = function () {
+        var list = FREE_PICK.freeOf(exSel.value);
+        testSel.innerHTML = list.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(FREE_PICK.optText(p)) + "</option>"; }).join("");
+        setGo();
       };
-    });
+      var setGo = function () {
+        var p = paperById(testSel.value);
+        if (!p) return;
+        var t = testStatus(p);
+        go.href = "#/" + (t.inProgress ? "test/" : "instructions/") + p.id;
+        go.textContent = t.inProgress ? "Resume" : t.done ? "Retake" : "Start";
+      };
+      exSel.onchange = function () { store("ts_free_exam", exSel.value); fillTests(); };
+      testSel.onchange = setGo;
+      fillTests();
+    }
     renderMath(app);
   }
 
