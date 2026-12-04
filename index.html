@@ -2105,6 +2105,26 @@ html.on-result .help-fab, html.on-result .help-box, html.on-result .net-pill { d
   50% { box-shadow: 0 0 0 6px rgba(198, 40, 40, 0); transform: scale(1.04); }
 }
 html.on-result main { padding-bottom: 64px; }
+
+/* ---------- "My plan" button: visible label on phones, gentle pulse until first opened ---------- */
+.head-actions a.acct-btn { border: 1.5px solid var(--mark); color: var(--ink); font-weight: 800; }
+.head-actions a.acct-btn svg { color: var(--mark); }
+.head-actions a.acct-btn.acct-new { animation: acct-pulse 1.8s ease-in-out infinite; }
+@keyframes acct-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 162, 27, .6); }
+  50% { box-shadow: 0 0 0 7px rgba(217, 162, 27, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .head-actions a.acct-btn.acct-new { animation: none; } }
+@media (max-width: 640px) {
+  .head-actions a.acct-btn { padding: 6px 9px; gap: 4px; font-size: .78rem; }
+  .head-actions a.acct-btn span { display: inline; }
+}
+@media (max-width: 640px) {
+  .head-actions { gap: 6px; }
+  .head-actions a.acct-btn { flex-direction: column; gap: 1px; padding: 4px 7px; font-size: .64rem; line-height: 1.1; border-radius: 10px; }
+  .head-actions a.acct-btn svg { width: 16px; height: 16px; }
+  header.site .head-actions .btn-ghost:not(.acct-btn) { padding: 6px 8px; min-width: 0; }
+}
 </style>
 
   <header class="site">
@@ -5324,6 +5344,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var label = signedIn ? "Account" : site ? "My plan" : "Sign in";
     b.innerHTML = icon + "<span>" + label + "</span>";
     b.setAttribute("aria-label", signedIn ? "My account" : site ? "My plan" : "Sign in");
+    // Pulses until the student has opened it once, so nobody misses where plans live.
+    b.classList.toggle("acct-new", !store("ts_seen_plan"));
+    b.onclick = function () { store("ts_seen_plan", 1); b.classList.remove("acct-new"); };
   }
 
   function signedInElsewhere() {
