@@ -2077,6 +2077,25 @@ header.site svg.wordmark-svg { height: 84px; }
 .result-actions .ra-links a, .ra-links.ra-end a { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; background: var(--surface); }
 .result-actions .ra-links a + a, .ra-links.ra-end a + a { border-left: 1px solid var(--line); }
 .result-actions .ra-links a:hover, .ra-links.ra-end a:hover { text-decoration: none; border-color: var(--accent); }
+
+/* ---------- result page: Back and Home always on screen ---------- */
+.exit-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 65; display: flex; justify-content: center; gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(251, 249, 243, .94);
+  border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(0, 0, 0, .08); backdrop-filter: blur(6px); }
+[data-theme="dark"] .exit-bar { background: rgba(17, 40, 39, .94); }
+.exit-bar a { flex: 1 1 0; max-width: 220px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 16px; border-radius: 12px; font-weight: 800; font-size: 1rem; text-decoration: none; }
+.exit-bar .eb-back { background: #c62828; color: #fff; border: 2px solid #c62828; animation: eb-pulse 1.8s ease-in-out infinite; }
+.exit-bar .eb-back:hover, .exit-bar .eb-back:focus-visible { animation: none; background: #a51d1d; }
+.exit-bar .eb-home { background: var(--surface); color: var(--accent); border: 2px solid var(--accent); }
+@keyframes eb-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(198, 40, 40, .55); transform: scale(1); }
+  50% { box-shadow: 0 0 0 8px rgba(198, 40, 40, 0); transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) { .exit-bar .eb-back { animation: none; } }
+html.on-result main { padding-bottom: 84px; }
+html.on-result .help-fab, html.on-result .help-box, html.on-result .net-pill { display: none; }
+@media print { .exit-bar { display: none; } }
 </style>
 
   <header class="site">
@@ -4672,7 +4691,11 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       '<div class="panel" style="margin-top:20px" id="sols-panel"><h2>Solutions</h2>' + sols + suggestBox(p) +
         '<nav class="result-actions ra-links ra-end" aria-label="Where next"><a href="#/">&#8962; Home</a>' +
         '<a href="#/progress">My progress</a><a href="' + listLink(p) + '">More tests</a></nav></div>' +
-      "</div></main>";
+      "</div></main>" +
+      // Always on screen while the student reads the result and solutions.
+      '<nav class="exit-bar" aria-label="Leave the result">' +
+      '<a class="eb-back" href="' + listLink(p) + '"><span aria-hidden="true">&larr;</span> Back</a>' +
+      '<a class="eb-home" href="#/"><span aria-hidden="true">&#8962;</span> Home</a></nav>';
     wireStars(where);
     app.querySelectorAll("[data-goto]").forEach(function (b) {
       b.onclick = function () { document.getElementById("sol-" + b.dataset.goto).scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -4858,6 +4881,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   function route() {
     if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
     document.documentElement.classList.toggle("in-test", /^#\/test\//.test(location.hash));
+    document.documentElement.classList.toggle("on-result", /^#\/result\//.test(location.hash));
     var parts = location.hash.replace(/^#\/?/, "").split("/");
     var view = parts[0];
     var arg = decodeURIComponent(parts[1] || "");
