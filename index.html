@@ -2096,6 +2096,15 @@ header.site svg.wordmark-svg { height: 84px; }
 html.on-result main { padding-bottom: 84px; }
 html.on-result .help-fab, html.on-result .help-box, html.on-result .net-pill { display: none; }
 @media print { .exit-bar { display: none; } }
+/* Back / Home bar: smaller (approved size) */
+.exit-bar { gap: 10px; padding: 7px 14px calc(7px + env(safe-area-inset-bottom, 0px)); }
+.exit-bar a { flex: 0 1 140px; padding: 7px 14px; border-radius: 10px; font-size: .9rem; gap: 6px; }
+.exit-bar .eb-back, .exit-bar .eb-home { border-width: 1.5px; }
+@keyframes eb-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(198, 40, 40, .5); transform: scale(1); }
+  50% { box-shadow: 0 0 0 6px rgba(198, 40, 40, 0); transform: scale(1.04); }
+}
+html.on-result main { padding-bottom: 64px; }
 </style>
 
   <header class="site">
