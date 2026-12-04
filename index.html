@@ -4683,13 +4683,12 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         ? '<a class="btn btn-ghost" href="#/test/' + esc(p.id) + '">Resume new attempt</a>'
         : '<a class="btn btn-ghost" href="#/instructions/' + esc(p.id) + '">Re-attempt</a>') + "</div>" +
       '<nav class="ra-links" aria-label="Where next">' +
-      '<a href="#/">&#8962; Home</a>' +
       (nMiss ? '<a href="#/practise/' + esc(p.exam || p.subject) + '/mistakes">Practise mistakes (' + nMiss + ")</a>" : "") +
       '<a href="#/progress">My progress</a>' +
       '<a href="' + listLink(p) + '">More tests</a></nav></div>' +
       "</div>" +
       '<div class="panel" style="margin-top:20px" id="sols-panel"><h2>Solutions</h2>' + sols + suggestBox(p) +
-        '<nav class="result-actions ra-links ra-end" aria-label="Where next"><a href="#/">&#8962; Home</a>' +
+        '<nav class="result-actions ra-links ra-end" aria-label="Where next">' +
         '<a href="#/progress">My progress</a><a href="' + listLink(p) + '">More tests</a></nav></div>' +
       "</div></main>" +
       // Always on screen while the student reads the result and solutions.
