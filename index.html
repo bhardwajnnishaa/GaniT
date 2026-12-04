@@ -2061,6 +2061,22 @@ header.site svg.wordmark-svg { height: 84px; }
   .section-title h2 { font-size: 1.1rem; }
 }
 @media (max-width: 360px) { header.site svg.wordmark-svg { height: 56px; } }
+
+/* ---------- result page: two main actions, then quiet links (Home first) ---------- */
+.result-actions { margin-top: 18px; }
+.result-actions .ra-main { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.result-actions .ra-main .btn { width: 100%; text-align: center; justify-content: center; }
+.result-actions .ra-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; margin-top: 12px; font-size: .9rem; }
+.result-actions .ra-links a { color: var(--accent); font-weight: 700; text-decoration: none; padding: 4px 12px; }
+.result-actions .ra-links a + a { border-left: 1px solid var(--line); }
+.result-actions .ra-links a:hover { text-decoration: underline; }
+.ra-links.ra-end { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .9rem; }
+.ra-links.ra-end a { color: var(--accent); font-weight: 700; text-decoration: none; padding: 4px 12px; }
+.ra-links.ra-end a + a { border-left: 1px solid var(--line); }
+.result-actions .ra-links, .ra-links.ra-end { gap: 8px; }
+.result-actions .ra-links a, .ra-links.ra-end a { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; background: var(--surface); }
+.result-actions .ra-links a + a, .ra-links.ra-end a + a { border-left: 1px solid var(--line); }
+.result-actions .ra-links a:hover, .ra-links.ra-end a:hover { text-decoration: none; border-color: var(--accent); }
 </style>
 
   <header class="site">
@@ -4642,15 +4658,20 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       timeLine(p, res) +
       topicTable +
       attemptsTable(p) +
-      '<div class="actions">' + (store("ts_attempt_" + p.id)
-        ? '<a class="btn btn-primary" href="#/test/' + esc(p.id) + '">Resume your new attempt</a>'
-        : '<a class="btn btn-primary" href="#/instructions/' + esc(p.id) + '">Re-attempt</a>') +
-      '<button class="btn btn-ghost" id="to-sols" type="button">Review solutions</button>' +
-      (nMiss ? '<a class="btn btn-ghost" href="#/practise/' + esc(p.exam || p.subject) + '/mistakes">Practise mistakes (' + nMiss + ")</a>" : "") +
-      '<a class="btn btn-ghost" href="#/progress">My progress</a>' +
-      '<a class="btn btn-ghost" href="' + listLink(p) + '">More tests</a></div>' +
+      '<div class="result-actions"><div class="ra-main">' +
+      '<button class="btn btn-primary" id="to-sols" type="button">Review solutions</button>' +
+      (store("ts_attempt_" + p.id)
+        ? '<a class="btn btn-ghost" href="#/test/' + esc(p.id) + '">Resume new attempt</a>'
+        : '<a class="btn btn-ghost" href="#/instructions/' + esc(p.id) + '">Re-attempt</a>') + "</div>" +
+      '<nav class="ra-links" aria-label="Where next">' +
+      '<a href="#/">&#8962; Home</a>' +
+      (nMiss ? '<a href="#/practise/' + esc(p.exam || p.subject) + '/mistakes">Practise mistakes (' + nMiss + ")</a>" : "") +
+      '<a href="#/progress">My progress</a>' +
+      '<a href="' + listLink(p) + '">More tests</a></nav></div>' +
       "</div>" +
-      '<div class="panel" style="margin-top:20px" id="sols-panel"><h2>Solutions</h2>' + sols + suggestBox(p) + "</div>" +
+      '<div class="panel" style="margin-top:20px" id="sols-panel"><h2>Solutions</h2>' + sols + suggestBox(p) +
+        '<nav class="result-actions ra-links ra-end" aria-label="Where next"><a href="#/">&#8962; Home</a>' +
+        '<a href="#/progress">My progress</a><a href="' + listLink(p) + '">More tests</a></nav></div>' +
       "</div></main>";
     wireStars(where);
     app.querySelectorAll("[data-goto]").forEach(function (b) {
