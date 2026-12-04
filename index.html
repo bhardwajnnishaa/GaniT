@@ -2047,6 +2047,20 @@ html.offline a[href^="https://wa.me"]::after, html.offline a[href^="#/unlock"]::
   .free-form { grid-template-columns: 1fr; gap: 10px; }
   .free-go { width: 100%; text-align: center; }
 }
+
+/* ---------- Brand one size bigger, headings one size smaller (approved Dec 2026) ---------- */
+header.site svg.wordmark-svg { height: 84px; }
+.page-head h1 { font-size: 2rem; }
+.section-title h2 { font-size: 1.25rem; }
+.card h3, .free-panel h2 { font-size: 1.08rem; }
+.series h3 { font-size: 1rem; }
+.paper h3 { font-size: .92rem; }
+@media (max-width: 640px) {
+  header.site svg.wordmark-svg { height: 64px; }
+  .page-head h1 { font-size: 1.3rem; }
+  .section-title h2 { font-size: 1.1rem; }
+}
+@media (max-width: 360px) { header.site svg.wordmark-svg { height: 56px; } }
 </style>
 
   <header class="site">
