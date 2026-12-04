@@ -2197,7 +2197,7 @@ window.SITE = {
   // Paste the web-app settings from Firebase console > Project settings > Your apps. These
   // values are public by design; the server rules and functions keep the tests safe.
   online: {
-    siteUrl: "",            // the live site, e.g. "https://ganit.in" (the Android app opens it)
+    siteUrl: "https://itisiddham.in",   // the live site (the Android app opens it)
     region: "asia-south1",
     firebase: { apiKey: "", authDomain: "", projectId: "", appId: "" }
   },
@@ -2862,7 +2862,11 @@ window.SITE.dailyFormulas = [
 ];
 </script>
 <script>window.ACCESS_HASHES = []; window.SITE.publicDemo = true;</script>
-
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-compat.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>window.SITE.publicDemo = false; window.SITE.onlineMode = true; window.SITE.online.firebase = {"apiKey":"AIzaSyBZpZFZxu2S9W-4uBZEyDUknO9dm_OB2cI","authDomain":"itisiddham-6ab38.firebaseapp.com","projectId":"itisiddham-6ab38","appId":"1:806865983989:web:ee3cfc9a725823fb4c28bc"}; window.SITE.online.siteUrl = "https://itisiddham.in";</script>
 <script>window.PAPER_FILES = [];
 window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } };</script>
 <script>(function () {
@@ -5338,13 +5342,15 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       return viewUnlock(p.id);   // the website: straight to the plans, no sign-in
     }
     app.innerHTML = '<main><div class="wrap"><div class="panel loading-panel"><p>Opening ' + esc(p.title) + "&hellip;</p></div></div></main>";
+    var here = location.hash;
     FB.db.collection("tests").doc(p.id).get().then(function (snap) {
       if (!snap.exists) throw new Error("This test is not available yet. Please try again later.");
       var full = JSON.parse(snap.data().json);
       Object.keys(full).forEach(function (k) { p[k] = full[k]; });
       delete p.stub;
-      done();
+      if (location.hash === here) done();   // draw only if the student is still on this page
     }).catch(function (err) {
+      if (location.hash !== here) return;
       if (err && err.code === "permission-denied") {
         if ((ACCT.kinds[p.kind || "full"] || 0) > Date.now()) return signedInElsewhere();
         return viewUnlock(p.id);
@@ -5434,7 +5440,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     if (!ACCT.user || !ACCT.ready) {
       if (appMode() && !ACCT.user) { location.hash = "#/signin/account"; return; }
       app.innerHTML = '<main><div class="wrap"><div class="panel loading-panel"><p>Loading your plan&hellip;</p></div></div></main>';
-      return ensureAccount().then(viewAccount).catch(function () { location.hash = "#/signin/account"; });
+      var here = location.hash;   // draw only if the student is still on this page
+      return ensureAccount().then(function () { if (location.hash === here) viewAccount(); })
+        .catch(function () { if (location.hash === here) location.hash = "#/signin/account"; });
     }
     var now = Date.now();
     var hasPlan = KINDS.some(function (k) { return (ACCT.kinds[k] || 0) > now; });
@@ -5572,7 +5580,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     // The website: no sign-in. An invisible account (with a Student ID) is made on the spot.
     if (!appMode() && (!ACCT.user || !ACCT.ready)) {
       app.innerHTML = '<main><div class="wrap"><div class="panel loading-panel"><p>Opening the plans&hellip;</p></div></div></main>';
-      ensureAccount().then(function () { viewUnlockOnline(arg); });
+      var here = location.hash; ensureAccount().then(function () { if (location.hash === here) viewUnlockOnline(arg); });
       return;
     }
     var fromId = planById(arg) ? "" : arg;
