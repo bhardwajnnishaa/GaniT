@@ -5499,7 +5499,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var site = !appMode();
     b.href = signedIn || site ? "#/account" : "#/signin";
     var icon = tile("plan");
-    var label = signedIn ? "Account" : site ? "My plan" : "Sign in";
+    var label = "My plan";   // the same word everywhere, so students always find it
     b.innerHTML = icon + "<span>" + label + "</span>";
     b.setAttribute("aria-label", signedIn ? "My account" : site ? "My plan" : "Sign in");
     // Pulses until the student has opened it once, so nobody misses where plans live.
