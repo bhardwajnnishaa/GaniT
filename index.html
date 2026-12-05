@@ -3640,7 +3640,6 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     // 3. Exams: live ones (and featured upcoming ones) as cards; the rest in one "coming next" line.
     var cards = SITE.exams.filter(function (e) { return papersOf(e.id).length || e.featured; });
     var later = SITE.exams.filter(function (e) { return cards.indexOf(e) === -1; });
-    var examsAt = html.length;             // the exam cards are drawn here, then moved below "Why students choose"
     html += '<section id="exams" class="home-section">' +
       '<div class="section-title"><h2>Choose your exam</h2><span>' + live.length + " exams live" +
       (papers.some(function (p) { var t = testStatus(p); return t.done || t.inProgress; })
@@ -3677,10 +3676,8 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
             "<div><b>" + esc(e.name) + "</b><small>" + esc(e.full) + "</small></div></div>";
         }).join("") + "</div></div>" : "") +
       "</section>";
-    var examsHtml = html.slice(examsAt);
-    html = html.slice(0, examsAt);
 
-    // 4. Why students choose us, then the exams
+    // 4. Why students choose us
     if (SITE.features) {
       html += '<section class="home-section"><div class="section-title"><h2>Why students choose ' + esc(SITE.name) + '</h2></div>' +
         '<div class="feature-grid">' + SITE.features.map(function (f) {
@@ -3688,7 +3685,6 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
             "<h3>" + esc(f.title) + "</h3><p>" + esc(f.text) + "</p></div>";
         }).join("") + "</div></section>";
     }
-    html += examsHtml;
 
     // 5. How it works
     if (SITE.steps) {
