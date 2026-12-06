@@ -3333,6 +3333,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   function isUnlocked(kind) {
     if (SITE.publicDemo) return false;   // the public site holds no paid tests to unlock
     if (viewerIsOwner) return true;
+    if (ONLINE && ACCT && ACCT.admin) return true;   // the owner's account: the server lets it read every test
     var now = Date.now();
     return kind ? now < untilFor(kind) : KINDS.every(function (k) { return now < untilFor(k); });
   }
@@ -5501,7 +5502,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       if (first) {
         first = false;
         if (ACCT.email) FB.db.collection("admins").doc(ACCT.email).get()
-          .then(function (a) { ACCT.admin = a.exists; if (ACCT.admin && /^#\/account/.test(location.hash)) route(); })
+          .then(function (a) { ACCT.admin = a.exists; if (ACCT.admin && !/^#\/test\//.test(location.hash)) route(); })
           .catch(function () { ACCT.admin = false; });
         if (afterSignIn !== null) { var go = afterSignIn; afterSignIn = null; location.hash = "#/" + go; return; }
       }
@@ -5665,6 +5666,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var now = Date.now();
     var hasPlan = KINDS.some(function (k) { return (ACCT.kinds[k] || 0) > now; });
     var rows = KINDS.map(function (k) {
+      if (ACCT.admin) return "<tr><td>" + KIND_NAME[k].charAt(0).toUpperCase() + KIND_NAME[k].slice(1) + '</td><td><span class="ok-note">Open (owner)</span></td></tr>';
       var u = ACCT.kinds[k] || 0;
       return "<tr><td>" + KIND_NAME[k].charAt(0).toUpperCase() + KIND_NAME[k].slice(1) + "</td><td>" +
         (u > now ? '<span class="ok-note">Open until ' + fmtDate(u) + "</span>" : u ? "Ended on " + fmtDate(u) : "Not in your plan") + "</td></tr>";
@@ -5674,7 +5676,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       (ACCT.anon ? "Your plan on this browser" : esc(ACCT.email)) + "</h2>" +
       '<p class="sid-line">Student ID: <b class="sid">' + esc(ACCT.sid) + "</b></p>" +
       '<table class="plan-table"><tbody>' + rows + "</tbody></table>" +
-      '<p><a class="btn btn-mark" href="#/unlock">' + (hasPlan ? "Extend your plan" : "Choose a plan") + "</a>" +
+      '<p>' + (ACCT.admin ? "" : '<a class="btn btn-mark" href="#/unlock">' + (hasPlan ? "Extend your plan" : "Choose a plan") + "</a>") +
       (ACCT.anon ? "" : ' <button class="btn btn-ghost" id="sign-out" type="button">Sign out</button>') + "</p>" +
       (ACCT.anon
         ? '<div class="save-box"><h3>Use your plan in the app or on another device</h3>' +
