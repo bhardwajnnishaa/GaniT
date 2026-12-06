@@ -2210,6 +2210,8 @@ svg.ico { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; strok
 .exam-hued .series-sym, .exam-hued .topic-sym { background: linear-gradient(135deg, var(--hue), color-mix(in srgb, var(--hue) 70%, #000)); color: #fff; }
 .exam-hued .series-meta { color: var(--hue) !important; }
 [data-theme="dark"] .exam-hued .page-head h1, [data-theme="dark"] .exam-hued .series-meta { color: color-mix(in srgb, var(--hue) 55%, #fff) !important; }
+.save-box .keep-line { margin: 4px 0 14px; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); font-size: .95rem; }
+.save-box .keep-line .sid-inline { letter-spacing: .12em; }
 </style>
 
   <header class="site">
@@ -5681,7 +5683,8 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       (ACCT.anon
         ? '<div class="save-box"><h3>Use your plan in the app or on another device</h3>' +
           "<p class=\"hint\">Your plan is kept on this browser. To use it in the " + esc(SITE.name) + " app, on your home-screen icon or on a second device " +
-          "(up to two at once), save it to your Google account or your email. It stays the same plan.</p>" +
+          "(up to two at once), save it to your Google account or your email.</p>" +
+          '<p class="keep-line">Your Student ID <b class="sid-inline">' + esc(ACCT.sid) + "</b> and your plan stay the same.</p>" +
           (IN_APP ? "" : '<button class="btn btn-google" id="ln-g" type="button">' + G_ICON + "<span>Save with Google</span></button>" +
             '<div class="or-line"><span>or with your email</span></div>') +
           '<div class="email-form"><label for="ln-em">Email</label><input id="ln-em" type="email" autocomplete="email" placeholder="you@example.com">' +
