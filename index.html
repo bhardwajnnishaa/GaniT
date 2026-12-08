@@ -2212,6 +2212,27 @@ svg.ico { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; strok
 [data-theme="dark"] .exam-hued .page-head h1, [data-theme="dark"] .exam-hued .series-meta { color: color-mix(in srgb, var(--hue) 55%, #fff) !important; }
 .save-box .keep-line { margin: 4px 0 14px; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); font-size: .95rem; }
 .save-box .keep-line .sid-inline { letter-spacing: .12em; }
+
+/* Every symbol tile in navy with a gold symbol, as in "Why students choose";
+   the exam's own colour stays on the card's top strip, edge, title and counts. */
+#exams .card .sym, .exam-hued .series-sym, .exam-hued .topic-sym {
+  background: linear-gradient(135deg, var(--band-1), var(--band-3)); color: #f6cf6a; }
+
+/* ---------- Navy header with a gold name (tagline in white) ---------- */
+header.site { background: linear-gradient(135deg, #121d38, #26396e) !important; border-bottom: 2px solid #c49b4f !important; }
+header.site svg.wordmark-svg path.wm-navy:first-of-type { fill: #f6cf6a; }
+header.site svg.wordmark-svg path.wm-navy:last-of-type { fill: #ffffff; }
+header.site svg.wordmark-svg path.wm-gold { fill: #ffffff; }
+header.site .logo-mark g { stroke: #f6cf6a; }
+header.site .logo-mark rect { fill: #ffffff; }
+header.site .head-actions .btn { background: transparent; color: #f6cf6a; border-color: rgba(246, 207, 106, .55); }
+header.site .head-actions .btn:hover { background: rgba(246, 207, 106, .12); }
+header.site .head-actions .btn .ic-tile { background: #c49b4f; }
+header.site .head-actions .btn .ic-tile svg.ico { stroke: #1c2c59; }
+
+/* Exam-card buttons: navy with gold lettering */
+#exams .card-actions .btn-primary { background: linear-gradient(135deg, var(--band-1), var(--band-3)); border: 1px solid var(--band-2); color: #f6cf6a; }
+#exams .card-actions .btn-primary:hover { background: linear-gradient(135deg, var(--band-2), var(--band-3)); }
 </style>
 
   <header class="site">
