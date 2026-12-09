@@ -2342,6 +2342,14 @@ html.in-test .home-fab { bottom: 86px; }
 /* Start with a free test: bigger "Exam" and "Test" labels and choices */
 .free-field span { font-size: .92rem; letter-spacing: .06em; color: var(--ink); }
 .free-field select { font-size: 1.05rem; }
+
+/* Concept Sheet */
+.cs-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.cs-item { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid #c49b4f; border-radius: 12px; padding: 12px 14px; overflow-wrap: anywhere; }
+.cs-name { display: block; font-family: var(--f-display); font-size: 1.05rem; color: var(--ink); margin-bottom: 4px; }
+.cs-stmt { font-size: .95rem; overflow-x: auto; overflow-y: hidden; }
+.cs-uses { margin-top: 6px; font-size: .78rem; color: var(--muted); }
+.cs-uses b { color: var(--accent); }
 </style>
 
   <header class="site">
@@ -3149,6 +3157,213 @@ window.SITE.dailyFormulas = [
  }
 ];
 </script>
+<script>// Concept Sheet: the named theorems, formulas and key results behind the previous-year
+// questions of every exam, subject by subject. Each entry:
+//   n  name,  s  statement (HTML with $maths$),  k  pattern that finds the questions which use it
+//   (searched in the question and its solution, case-insensitive; the site shows the count).
+// Statements are standard results, with their hypotheses. Keep them exact when editing.
+window.CONCEPTS = [
+  { subject: "Sequences & Series", symbol: "&Sigma;", items: [
+    { n: "Monotone convergence (sequences)", s: "A monotone sequence of real numbers converges if and only if it is bounded; then $\\lim x_n=\\sup x_n$ (increasing) or $\\inf x_n$ (decreasing).", k: "monoton\\w* (and )?bounded|bounded (and )?monoton|monotone convergence theorem for sequences|increasing and bounded" },
+    { n: "Bolzano–Weierstrass theorem", s: "Every bounded sequence in $\\mathbb R^n$ has a convergent subsequence.", k: "bolzano" },
+    { n: "Cauchy criterion", s: "A real sequence converges if and only if it is Cauchy: for every $\\varepsilon>0$ there is $N$ with $|x_m-x_n|<\\varepsilon$ for all $m,n\\ge N$.", k: "cauchy (sequence|criterion)" },
+    { n: "Sandwich (squeeze) theorem", s: "If $a_n\\le x_n\\le b_n$ for all large $n$ and $a_n,b_n\\to L$, then $x_n\\to L$.", k: "sandwich|squeeze" },
+    { n: "Cesàro–Stolz theorem", s: "If $(b_n)$ is strictly increasing and unbounded and $\\dfrac{a_{n+1}-a_n}{b_{n+1}-b_n}\\to L$, then $\\dfrac{a_n}{b_n}\\to L$.", k: "stolz|ces.{0,8}ro" },
+    { n: "$n$-th term test", s: "If $\\sum a_n$ converges then $a_n\\to0$. (The converse is false: $\\sum\\frac1n$ diverges.)", k: "n.?th.?term|a_n\\s*\\\\to\\s*0.{0,40}necessary|term test" },
+    { n: "$p$-series", s: "$\\sum_{n\\ge1}\\dfrac1{n^p}$ converges if and only if $p>1$. Also $\\sum\\dfrac1{n(\\log n)^p}$ converges if and only if $p>1$.", k: "p.series|\\\\frac\\s*\\{?1\\}?\\{?n\\^p|harmonic series" },
+    { n: "Comparison and limit comparison tests", s: "For $a_n,b_n>0$: if $a_n\\le b_n$ and $\\sum b_n$ converges, so does $\\sum a_n$. If $a_n/b_n\\to L\\in(0,\\infty)$, the two series converge or diverge together.", k: "comparison" },
+    { n: "Ratio test (d'Alembert)", s: "If $\\left|\\dfrac{a_{n+1}}{a_n}\\right|\\to L$, then $\\sum a_n$ converges absolutely when $L<1$ and diverges when $L>1$; the test fails when $L=1$.", k: "ratio test|\\bratio:|d.alembert'?s? ratio" },
+    { n: "Root test (Cauchy)", s: "If $\\limsup|a_n|^{1/n}=L$, then $\\sum a_n$ converges absolutely when $L<1$ and diverges when $L>1$.", k: "root test" },
+    { n: "Raabe's test", s: "For $a_n>0$, if $n\\left(\\dfrac{a_n}{a_{n+1}}-1\\right)\\to L$, the series converges when $L>1$ and diverges when $L<1$.", k: "raabe" },
+    { n: "Integral test", s: "If $f$ is positive, continuous and decreasing on $[1,\\infty)$, then $\\sum f(n)$ and $\\int_1^\\infty f(x)\\,dx$ converge or diverge together.", k: "integral test" },
+    { n: "Cauchy condensation test", s: "For a decreasing sequence $a_n\\ge0$, $\\sum a_n$ converges if and only if $\\sum 2^ka_{2^k}$ converges.", k: "condensation" },
+    { n: "Leibniz (alternating series) test", s: "If $b_n$ decreases to $0$, then $\\sum(-1)^nb_n$ converges, and the error after $N$ terms is at most $b_{N+1}$.", k: "leibniz|alternating series" },
+    { n: "Dirichlet and Abel tests", s: "Dirichlet: if the partial sums of $\\sum a_n$ are bounded and $b_n$ decreases to $0$, then $\\sum a_nb_n$ converges. Abel: if $\\sum a_n$ converges and $(b_n)$ is monotone and bounded, then $\\sum a_nb_n$ converges.", k: "dirichlet'?s? test|abel'?s? test" },
+    { n: "Radius of convergence (Cauchy–Hadamard)", s: "For $\\sum a_nx^n$: $\\dfrac1R=\\limsup|a_n|^{1/n}$; equivalently $R=\\lim\\left|\\dfrac{a_n}{a_{n+1}}\\right|$ when this limit exists.", k: "radius of convergence|cauchy.{1,8}hadamard" },
+    { n: "Riemann rearrangement theorem", s: "A conditionally convergent real series can be rearranged to converge to any real number, or to diverge. An absolutely convergent series has the same sum under every rearrangement.", k: "rearrang" },
+    { n: "Standard limits", s: "$\\left(1+\\frac1n\\right)^n\\to e$, $\\ n^{1/n}\\to1$, $\\ \\dfrac{\\log n}{n}\\to0$, $\\ \\dfrac{n!}{n^n}\\to0$, $\\ (n!)^{1/n}/n\\to\\frac1e$.", k: "\\(1\\+\\\\frac1n\\)\\^n|n\\^\\{1/n\\}|\\(n!\\)\\^\\{1/n\\}" }
+  ] },
+  { subject: "Real Analysis", symbol: "&epsilon;", items: [
+    { n: "Completeness (least upper bound) property", s: "Every non-empty subset of $\\mathbb R$ that is bounded above has a supremum in $\\mathbb R$.", k: "supremum|least upper bound|completeness" },
+    { n: "Intermediate value theorem", s: "If $f$ is continuous on $[a,b]$ and $y$ lies between $f(a)$ and $f(b)$, then $f(c)=y$ for some $c\\in[a,b]$.", k: "intermediate value|\\bivt\\b" },
+    { n: "Extreme value theorem", s: "A continuous function on a closed bounded interval (more generally, on a compact set) is bounded and attains its maximum and minimum.", k: "extreme value|attains its (max|min|bounds)" },
+    { n: "Rolle's theorem", s: "If $f$ is continuous on $[a,b]$, differentiable on $(a,b)$ and $f(a)=f(b)$, then $f'(c)=0$ for some $c\\in(a,b)$.", k: "rolle" },
+    { n: "Lagrange mean value theorem", s: "If $f$ is continuous on $[a,b]$ and differentiable on $(a,b)$, then $f(b)-f(a)=f'(c)(b-a)$ for some $c\\in(a,b)$.", k: "mean value theorem|\\bmvt\\b|lagrange'?s? mean" },
+    { n: "Cauchy mean value theorem", s: "Under the same conditions for $f$ and $g$: $\\big(f(b)-f(a)\\big)g'(c)=\\big(g(b)-g(a)\\big)f'(c)$ for some $c\\in(a,b)$.", k: "cauchy'?s? mean value" },
+    { n: "L'Hôpital's rule", s: "If $f,g\\to0$ (or both $\\to\\pm\\infty$), $g'\\ne0$ near $a$, and $\\dfrac{f'}{g'}\\to L$, then $\\dfrac fg\\to L$.", k: "l.h.?.?pital|hospital" },
+    { n: "Taylor's theorem (Lagrange remainder)", s: "$f(x)=\\sum_{k=0}^{n}\\dfrac{f^{(k)}(a)}{k!}(x-a)^k+\\dfrac{f^{(n+1)}(\\xi)}{(n+1)!}(x-a)^{n+1}$ for some $\\xi$ between $a$ and $x$.", k: "taylor" },
+    { n: "Darboux's theorem", s: "A derivative has the intermediate value property, even when it is not continuous. So a derivative cannot have a jump discontinuity.", k: "darboux" },
+    { n: "Uniform continuity", s: "A continuous function on a compact set is uniformly continuous (Heine–Cantor). A function with bounded derivative on an interval is Lipschitz, hence uniformly continuous. On a bounded interval $(a,b)$, a continuous $f$ is uniformly continuous if and only if it extends continuously to $[a,b]$.", k: "uniform(ly)? continu|heine.{1,8}cantor" },
+    { n: "Riemann integrability (Lebesgue's criterion)", s: "A bounded function on $[a,b]$ is Riemann integrable if and only if its set of discontinuities has measure zero. Monotone and continuous functions are integrable.", k: "riemann integrab|lebesgue'?s? criterion" },
+    { n: "Fundamental theorem of calculus", s: "If $f$ is continuous on $[a,b]$ then $F(x)=\\int_a^xf$ is differentiable with $F'=f$; and $\\int_a^bf=G(b)-G(a)$ for any antiderivative $G$.", k: "fundamental theorem of calculus|\\bftc\\b" },
+    { n: "Leibniz rule (differentiation under the integral)", s: "$\\dfrac{d}{dx}\\int_{a(x)}^{b(x)}f(x,t)\\,dt=f(x,b)\\,b'-f(x,a)\\,a'+\\int_{a(x)}^{b(x)}\\dfrac{\\partial f}{\\partial x}\\,dt$, when $f$ and $\\partial f/\\partial x$ are continuous.", k: "leibniz (rule|integral)|differentiat\\w* under" },
+    { n: "Uniform convergence tests", s: "$f_n\\to f$ uniformly iff $\\sup|f_n-f|\\to0$. Weierstrass $M$-test: if $|f_n|\\le M_n$ and $\\sum M_n<\\infty$, then $\\sum f_n$ converges uniformly. A uniform limit of continuous functions is continuous.", k: "uniform(ly)? conver|m.test|weierstrass m" },
+    { n: "Dini's theorem", s: "If continuous $f_n$ on a compact set converge monotonically and pointwise to a continuous $f$, the convergence is uniform.", k: "dini" },
+    { n: "Term-by-term integration and differentiation", s: "If $f_n\\to f$ uniformly on $[a,b]$, then $\\int f_n\\to\\int f$. If $f_n'$ converge uniformly and $f_n(x_0)$ converges, then $f_n$ converge uniformly to $f$ and $f'=\\lim f_n'$.", k: "term.by.term|interchang\\w* (limit|integral)" },
+    { n: "Weierstrass approximation theorem", s: "Every continuous function on $[a,b]$ is a uniform limit of polynomials.", k: "weierstrass approx|stone.{1,8}weierstrass" },
+    { n: "Arzelà–Ascoli theorem", s: "A subset of $C[a,b]$ is relatively compact (in the sup norm) if and only if it is bounded and equicontinuous.", k: "arzel|ascoli|equicontinu" },
+    { n: "Banach contraction principle", s: "A contraction $d(Tx,Ty)\\le k\\,d(x,y)$, $k<1$, on a non-empty complete metric space has exactly one fixed point, and the iterates $T^nx_0$ converge to it.", k: "contraction|banach fixed" }
+  ] },
+  { subject: "Calculus of Several Variables", symbol: "&part;", items: [
+    { n: "Differentiability and partial derivatives", s: "If all partial derivatives exist and are continuous near a point, $f$ is differentiable there. Existence of partial derivatives alone does not imply continuity.", k: "differentiab\\w* .{0,30}(\\(0,0\\)|\\\\r\\^2|two variables)|continuous partial" },
+    { n: "Schwarz (Clairaut) theorem", s: "If $f_{xy}$ and $f_{yx}$ are continuous near a point, they are equal there.", k: "schwarz'?s? theorem|clairaut'?s? theorem|mixed partial" },
+    { n: "Euler's theorem on homogeneous functions", s: "If $f$ is homogeneous of degree $n$, then $xf_x+yf_y=nf$, and $x^2f_{xx}+2xyf_{xy}+y^2f_{yy}=n(n-1)f$.", k: "euler'?s? theorem.{0,30}homogeneous|homogeneous function" },
+    { n: "Second-derivative test", s: "At a critical point let $D=f_{xx}f_{yy}-f_{xy}^2$. If $D>0$ and $f_{xx}>0$: local minimum; $D>0$ and $f_{xx}<0$: local maximum; $D<0$: saddle point; $D=0$: no conclusion.", k: "saddle|second.derivative test|f_\\{xx\\}f_\\{yy\\}" },
+    { n: "Lagrange multipliers", s: "At an extremum of $f$ subject to $g=c$ with $\\nabla g\\ne0$, there is $\\lambda$ with $\\nabla f=\\lambda\\nabla g$.", k: "lagrange multipl" },
+    { n: "Implicit and inverse function theorems", s: "If $F(x_0,y_0)=0$ and $F_y(x_0,y_0)\\ne0$ ($F\\in C^1$), then near $x_0$ the equation defines $y=\\varphi(x)$ with $\\varphi'=-F_x/F_y$. A $C^1$ map with non-zero Jacobian determinant at a point is locally invertible there.", k: "implicit function|inverse function theorem" },
+    { n: "Change of variables (Jacobian)", s: "$\\iint_Rf\\,dx\\,dy=\\iint_Sf\\big(x(u,v),y(u,v)\\big)\\left|\\dfrac{\\partial(x,y)}{\\partial(u,v)}\\right|du\\,dv$. Polar: $dx\\,dy=r\\,dr\\,d\\theta$; spherical: $dV=r^2\\sin\\phi\\,dr\\,d\\phi\\,d\\theta$.", k: "jacobian|polar|spherical coord|change of variables" },
+    { n: "Beta and Gamma functions", s: "$\\Gamma(x)=\\int_0^\\infty t^{x-1}e^{-t}dt$, $\\Gamma(n+1)=n!$, $\\Gamma(\\tfrac12)=\\sqrt\\pi$, $B(m,n)=\\dfrac{\\Gamma(m)\\Gamma(n)}{\\Gamma(m+n)}=2\\int_0^{\\pi/2}\\sin^{2m-1}\\theta\\cos^{2n-1}\\theta\\,d\\theta$.", k: "beta function|gamma function|\\\\gamma\\(|b\\(m,\\s*n\\)" },
+    { n: "Green's theorem", s: "For a positively oriented simple closed curve $C$ bounding $D$: $\\oint_C(P\\,dx+Q\\,dy)=\\iint_D\\left(\\dfrac{\\partial Q}{\\partial x}-\\dfrac{\\partial P}{\\partial y}\\right)dA$. Area $=\\frac12\\oint(x\\,dy-y\\,dx)$.", k: "green'?s? theorem" },
+    { n: "Stokes' theorem", s: "$\\oint_{\\partial S}\\vec F\\cdot d\\vec r=\\iint_S(\\nabla\\times\\vec F)\\cdot\\hat n\\,dS$.", k: "stokes" },
+    { n: "Gauss divergence theorem", s: "$\\iint_{\\partial V}\\vec F\\cdot\\hat n\\,dS=\\iiint_V\\nabla\\cdot\\vec F\\,dV$ for a closed surface with outward normal.", k: "divergence theorem|gauss'?s? (divergence )?theorem" },
+    { n: "Conservative fields", s: "On a simply connected domain, $\\vec F=\\nabla\\phi$ if and only if $\\nabla\\times\\vec F=0$; then $\\int_A^B\\vec F\\cdot d\\vec r=\\phi(B)-\\phi(A)$ for every path.", k: "conservative|irrotational|curl.{0,10}=\\s*0|path.independen" }
+  ] },
+  { subject: "Linear Algebra", symbol: "&lambda;", items: [
+    { n: "Rank–nullity theorem", s: "For a linear map $T:V\\to W$ with $\\dim V<\\infty$: $\\operatorname{rank}T+\\operatorname{nullity}T=\\dim V$.", k: "rank.{0,8}nullity|nullity" },
+    { n: "Dimension of a sum", s: "$\\dim(U+W)=\\dim U+\\dim W-\\dim(U\\cap W)$.", k: "\\\\dim\\s*\\(u\\s*\\+\\s*w\\)|dimension of (the )?sum|u\\\\cap w" },
+    { n: "Rank inequalities", s: "$\\operatorname{rank}(AB)\\le\\min(\\operatorname{rank}A,\\operatorname{rank}B)$; Sylvester: for $A$ of size $m\\times n$ and $B$ of size $n\\times p$, $\\operatorname{rank}A+\\operatorname{rank}B-n\\le\\operatorname{rank}(AB)$.", k: "rank\\s*\\(ab\\)|sylvester'?s? (rank|inequality)" },
+    { n: "Eigenvalues, trace and determinant", s: "Over $\\mathbb C$, $\\operatorname{tr}A=\\sum\\lambda_i$ and $\\det A=\\prod\\lambda_i$ (with multiplicity). The eigenvalues of $p(A)$ are $p(\\lambda_i)$.", k: "\\\\tr|trace|eigenvalue" },
+    { n: "Cayley–Hamilton theorem", s: "Every square matrix satisfies its own characteristic polynomial: $\\chi_A(A)=0$.", k: "cayley" },
+    { n: "Minimal polynomial and diagonalizability", s: "The minimal polynomial divides every polynomial that kills $A$ and has the same roots as $\\chi_A$. $A$ is diagonalizable if and only if its minimal polynomial has distinct linear factors (over an algebraically closed field: no repeated roots).", k: "minimal polynomial|diagonaliz" },
+    { n: "Algebraic and geometric multiplicity", s: "For each eigenvalue, $1\\le$ geometric multiplicity $\\le$ algebraic multiplicity. $A$ is diagonalizable if and only if they are equal for every eigenvalue.", k: "geometric multiplicit|algebraic multiplicit" },
+    { n: "Jordan canonical form", s: "Over $\\mathbb C$ every matrix is similar to a Jordan matrix. The number of Jordan blocks for $\\lambda$ equals its geometric multiplicity; the largest block size equals the exponent of $(x-\\lambda)$ in the minimal polynomial.", k: "jordan" },
+    { n: "Spectral theorem", s: "A real symmetric (or complex Hermitian, or normal) matrix is unitarily diagonalizable. Hermitian matrices have real eigenvalues; eigenvectors for distinct eigenvalues are orthogonal.", k: "spectral|hermitian|real symmetric|normal matri" },
+    { n: "Special matrices", s: "Eigenvalues: skew-Hermitian $\\Rightarrow$ purely imaginary or $0$; unitary/orthogonal $\\Rightarrow|\\lambda|=1$; nilpotent $\\Rightarrow$ all $0$; idempotent $\\Rightarrow0$ or $1$ (and $\\operatorname{rank}=\\operatorname{tr}$).", k: "skew|unitary|orthogonal matri|nilpotent|idempotent" },
+    { n: "Positive definite matrices", s: "A real symmetric $A$ is positive definite iff all eigenvalues are positive iff all leading principal minors are positive (Sylvester's criterion) iff $A=B^TB$ with $B$ invertible.", k: "positive definite|leading principal minor" },
+    { n: "Gram–Schmidt process", s: "Any linearly independent list $v_1,\\dots,v_n$ in an inner product space gives an orthonormal list with the same span at each step: $u_k=v_k-\\sum_{j<k}\\langle v_k,e_j\\rangle e_j$, $e_k=u_k/\\|u_k\\|$.", k: "gram.{1,8}schmidt" },
+    { n: "Cauchy–Schwarz inequality", s: "$|\\langle x,y\\rangle|\\le\\|x\\|\\,\\|y\\|$, with equality iff $x$ and $y$ are linearly dependent.", k: "cauchy.{1,8}schwarz" },
+    { n: "Systems of linear equations", s: "$Ax=b$ is consistent iff $\\operatorname{rank}A=\\operatorname{rank}[A\\,|\\,b]$; the solution is unique iff this rank equals the number of unknowns.", k: "consistent|infinitely many solutions|augmented" }
+  ] },
+  { subject: "Group Theory", symbol: "G", items: [
+    { n: "Lagrange's theorem", s: "In a finite group the order of a subgroup divides the order of the group; so the order of every element divides $|G|$.", k: "lagrange'?s? theorem|order of .{0,20}divides" },
+    { n: "Cyclic groups", s: "A cyclic group of order $n$ has exactly one subgroup of each order $d\\mid n$ and $\\varphi(n)$ generators. $\\mathbb Z_m\\times\\mathbb Z_n$ is cyclic iff $\\gcd(m,n)=1$.", k: "cyclic" },
+    { n: "Order of an element", s: "In $S_n$ the order of a permutation is the lcm of its cycle lengths. In a direct product, $o(a,b)=\\operatorname{lcm}(o(a),o(b))$.", k: "lcm|order of (an |the )?element|cycle (type|length)" },
+    { n: "Normal subgroups and quotients", s: "A subgroup of index $2$ is normal. $G/Z(G)$ cyclic implies $G$ abelian. If $N\\trianglelefteq G$ then $|G/N|=|G|/|N|$.", k: "normal subgroup|quotient group|index 2|g/z\\(g\\)" },
+    { n: "First isomorphism theorem", s: "For a homomorphism $\\phi:G\\to H$: $G/\\ker\\phi\\cong\\operatorname{im}\\phi$. (The same holds for rings, with ideals.)", k: "isomorphism theorem|\\\\ker" },
+    { n: "Class equation", s: "$|G|=|Z(G)|+\\sum[G:C_G(x_i)]$ over representatives of the non-central conjugacy classes. A group of order $p^n$ ($n\\ge1$) has non-trivial centre; a group of order $p^2$ is abelian.", k: "class equation|conjugacy class|centraliz|p.group" },
+    { n: "Cauchy's theorem", s: "If a prime $p$ divides $|G|$, then $G$ has an element of order $p$.", k: "cauchy'?s? theorem.{0,20}(group|prime)|element of order p" },
+    { n: "Sylow theorems", s: "If $|G|=p^km$ with $p\\nmid m$, Sylow $p$-subgroups (order $p^k$) exist, are all conjugate, and their number $n_p$ satisfies $n_p\\equiv1\\pmod p$ and $n_p\\mid m$. $n_p=1$ iff the Sylow $p$-subgroup is normal.", k: "sylow" },
+    { n: "Groups of small order", s: "Order $p$: cyclic. Order $2p$ ($p$ odd prime): $\\mathbb Z_{2p}$ or $D_p$. Order $pq$ with $p<q$, $p\\nmid q-1$: cyclic. Order $8$: $\\mathbb Z_8,\\ \\mathbb Z_4\\times\\mathbb Z_2,\\ \\mathbb Z_2^3,\\ D_4,\\ Q_8$.", k: "groups? of order|order 2p|order pq|d_4|q_8" },
+    { n: "Finite abelian groups", s: "Every finite abelian group is a direct product of cyclic groups of prime-power order. The number of abelian groups of order $p^k$ is the number of partitions $p(k)$.", k: "abelian groups of order|fundamental theorem of finite|partitions of" },
+    { n: "Symmetric and alternating groups", s: "Conjugacy classes of $S_n$ correspond to cycle types (partitions of $n$). A cycle of length $k$ is even iff $k$ is odd. $A_n$ is simple for $n\\ge5$; $|A_n|=n!/2$.", k: "symmetric group|alternating group|transposition|3-cycle|\\bs_\\{?[3-9]\\}?\\b" },
+    { n: "Automorphisms", s: "$\\operatorname{Aut}(\\mathbb Z_n)\\cong U(n)$, of order $\\varphi(n)$. $\\operatorname{Inn}(G)\\cong G/Z(G)$.", k: "automorphism|aut\\(" }
+  ] },
+  { subject: "Rings & Fields", symbol: "&#8475;", items: [
+    { n: "Ideals and quotients", s: "In a commutative ring with $1$: $R/I$ is a field iff $I$ is maximal; $R/I$ is an integral domain iff $I$ is prime. Every maximal ideal is prime.", k: "maximal ideal|prime ideal|quotient ring|r/i" },
+    { n: "Integral domains and fields", s: "A finite integral domain is a field. $\\mathbb Z_n$ is a field iff $n$ is prime. Units of $\\mathbb Z_n$ are the classes coprime to $n$.", k: "integral domain|\\\\z_n|units? of" },
+    { n: "PID, UFD, Euclidean domain", s: "Euclidean domain $\\Rightarrow$ PID $\\Rightarrow$ UFD. $\\mathbb Z$, $F[x]$ ($F$ a field) and $\\mathbb Z[i]$ are Euclidean; $\\mathbb Z[x]$ is a UFD but not a PID; $\\mathbb Z[\\sqrt{-5}]$ is not a UFD.", k: "\\bpid\\b|\\bufd\\b|euclidean domain|principal ideal" },
+    { n: "Irreducibility tests", s: "A polynomial of degree $2$ or $3$ over a field is irreducible iff it has no root. Eisenstein: if a prime $p$ divides all non-leading coefficients, $p\\nmid$ leading coefficient and $p^2\\nmid$ constant term, the polynomial is irreducible over $\\mathbb Q$. Gauss: a primitive polynomial irreducible over $\\mathbb Z$ is irreducible over $\\mathbb Q$.", k: "irreducib|eisenstein|gauss'?s? lemma" },
+    { n: "Field extensions", s: "Tower law: $[K:F]=[K:E][E:F]$. If $\\alpha$ has minimal polynomial of degree $n$ over $F$, then $[F(\\alpha):F]=n$.", k: "extension|degree of|\\[\\\\q\\(|tower" },
+    { n: "Finite fields", s: "A finite field has $p^n$ elements; for each $p^n$ there is exactly one up to isomorphism. $\\mathbb F_{p^m}\\subseteq\\mathbb F_{p^n}$ iff $m\\mid n$. The multiplicative group of a finite field is cyclic.", k: "finite field|\\\\f_\\{?p|galois field|gf\\(" },
+    { n: "Fundamental theorem of Galois theory", s: "For a finite Galois extension $K/F$, subgroups of $\\operatorname{Gal}(K/F)$ correspond one-to-one (inclusion-reversing) with intermediate fields, and $|\\operatorname{Gal}(K/F)|=[K:F]$.", k: "galois" }
+  ] },
+  { subject: "Complex Analysis", symbol: "&#8450;", items: [
+    { n: "Cauchy–Riemann equations", s: "If $f=u+iv$ is differentiable at $z_0$, then $u_x=v_y$, $u_y=-v_x$ there. Conversely, if $u,v$ have continuous first partials satisfying these equations, $f$ is analytic.", k: "cauchy.{1,8}riemann|c-r equation" },
+    { n: "Harmonic functions", s: "Real and imaginary parts of an analytic function are harmonic ($\\Delta u=0$); on a simply connected domain every harmonic $u$ has a harmonic conjugate.", k: "harmonic (function|conjugate)|is harmonic|\\\\delta u\\s*=\\s*0" },
+    { n: "Cauchy's theorem and integral formula", s: "If $f$ is analytic on and inside a simple closed contour $C$: $\\oint_Cf\\,dz=0$, and $f^{(n)}(a)=\\dfrac{n!}{2\\pi i}\\oint_C\\dfrac{f(z)}{(z-a)^{n+1}}dz$ for $a$ inside $C$.", k: "cauchy'?s? (integral|theorem)|cauchy.{1,8}goursat|integral formula" },
+    { n: "Cauchy estimates and Liouville's theorem", s: "$|f^{(n)}(a)|\\le\\dfrac{n!M}{R^n}$ if $|f|\\le M$ on $|z-a|=R$. A bounded entire function is constant; an entire $f$ with $|f(z)|\\le C|z|^k$ for large $|z|$ is a polynomial of degree $\\le k$.", k: "liouville|cauchy (estimate|inequalit)" },
+    { n: "Taylor and Laurent series", s: "Analytic $f$ has a Taylor series converging in the largest disc in the domain. In an annulus, $f(z)=\\sum_{-\\infty}^{\\infty}a_n(z-a)^n$; the residue is $a_{-1}$.", k: "laurent|taylor series" },
+    { n: "Classification of singularities", s: "At an isolated singularity: removable if $f$ is bounded near it; a pole of order $m$ if $(z-a)^mf$ has a non-zero limit; essential otherwise. Casorati–Weierstrass: near an essential singularity $f$ comes arbitrarily close to every value.", k: "singularit|removable|essential|casorati|\\bpole" },
+    { n: "Residue theorem", s: "$\\oint_Cf\\,dz=2\\pi i\\sum\\operatorname{Res}$ over the poles inside $C$. For a simple pole: $\\operatorname{Res}_{z=a}\\dfrac{g}{h}=\\dfrac{g(a)}{h'(a)}$ when $h(a)=0\\ne h'(a)$.", k: "residue" },
+    { n: "Zeros and identity theorem", s: "Zeros of a non-zero analytic function on a domain are isolated. If two analytic functions agree on a set with a limit point in the domain, they are equal.", k: "identity theorem|isolated zero|zeros of" },
+    { n: "Argument principle and Rouché's theorem", s: "$\\dfrac1{2\\pi i}\\oint\\dfrac{f'}{f}dz=Z-P$. Rouché: if $|g|<|f|$ on $C$, then $f$ and $f+g$ have the same number of zeros inside $C$.", k: "rouch|argument principle" },
+    { n: "Maximum modulus principle", s: "A non-constant analytic function on a domain has no interior maximum of $|f|$; on a bounded domain, $\\max|f|$ is attained on the boundary. Schwarz lemma: if $f:\\mathbb D\\to\\mathbb D$ is analytic with $f(0)=0$, then $|f(z)|\\le|z|$ and $|f'(0)|\\le1$.", k: "maximum modulus|minimum modulus|schwarz lemma|schwarz'?s? lemma" },
+    { n: "Möbius transformations", s: "$w=\\dfrac{az+b}{cz+d}$ ($ad-bc\\ne0$) maps circles and lines to circles and lines and preserves cross-ratio. Automorphisms of the unit disc: $e^{i\\theta}\\dfrac{z-a}{1-\\bar az}$, $|a|<1$.", k: "m.?.?bius|bilinear|cross.ratio|disc automorphism" },
+    { n: "Open mapping and Picard theorems", s: "A non-constant analytic function is an open map. Little Picard: a non-constant entire function omits at most one complex value.", k: "open mapping theorem.{0,20}analytic|picard" }
+  ] },
+  { subject: "Topology & Metric Spaces", symbol: "&tau;", items: [
+    { n: "Heine–Borel theorem", s: "A subset of $\\mathbb R^n$ is compact iff it is closed and bounded.", k: "heine.{1,8}borel|closed and bounded" },
+    { n: "Compactness in metric spaces", s: "A metric space is compact iff it is sequentially compact iff it is complete and totally bounded.", k: "compact" },
+    { n: "Continuous images", s: "A continuous image of a compact (connected) space is compact (connected). A continuous bijection from a compact space to a Hausdorff space is a homeomorphism.", k: "continuous image|homeomorph" },
+    { n: "Connectedness", s: "The connected subsets of $\\mathbb R$ are exactly the intervals. Path-connected $\\Rightarrow$ connected (not conversely: the topologist's sine curve). An open connected subset of $\\mathbb R^n$ is path-connected.", k: "connected|sine curve" },
+    { n: "Separation axioms", s: "Metric spaces are Hausdorff and normal. Compact Hausdorff spaces are normal. In a Hausdorff space compact sets are closed.", k: "hausdorff|normal space|regular space|t1|separation" },
+    { n: "Baire category theorem", s: "A complete metric space is not a countable union of nowhere dense sets; so a countable intersection of dense open sets is dense. Hence $\\mathbb Q$ is not complete in any metric giving its usual topology.", k: "baire|nowhere dense|first category" },
+    { n: "Standard topologies", s: "Cofinite topology on an infinite set: compact, $T_1$, not Hausdorff. Discrete topology: every subset open; compact iff finite. Lower limit (Sorgenfrey) topology: finer than the usual, Hausdorff, not second countable.", k: "cofinite|co-finite|discrete topology|sorgenfrey|lower limit" },
+    { n: "Product and quotient topologies", s: "Tychonoff: a product of compact spaces is compact. A product of connected spaces is connected.", k: "product topology|tychonoff|quotient topology" },
+    { n: "Urysohn and Tietze", s: "In a normal space, disjoint closed sets are separated by a continuous function into $[0,1]$ (Urysohn), and continuous real functions on a closed subset extend to the whole space (Tietze).", k: "urysohn|tietze" }
+  ] },
+  { subject: "Functional Analysis", symbol: "&#8459;", items: [
+    { n: "Bounded = continuous", s: "A linear map between normed spaces is continuous iff it is bounded: $\\|Tx\\|\\le C\\|x\\|$; then $\\|T\\|=\\sup_{\\|x\\|\\le1}\\|Tx\\|$. Every linear map on a finite-dimensional normed space is bounded.", k: "bounded linear|operator norm|\\\\\\|t\\\\\\|" },
+    { n: "Equivalence of norms", s: "On a finite-dimensional space all norms are equivalent, every subspace is closed, and the closed unit ball is compact (Riesz: the closed unit ball is compact only in finite dimensions).", k: "equivalent norm|unit ball|riesz'?s? lemma" },
+    { n: "Hahn–Banach theorem", s: "A bounded linear functional on a subspace extends to the whole normed space with the same norm. For each $x\\ne0$ there is $f$ with $\\|f\\|=1$ and $f(x)=\\|x\\|$.", k: "hahn" },
+    { n: "Uniform boundedness principle", s: "If a family of bounded operators on a Banach space is pointwise bounded, it is uniformly bounded: $\\sup\\|T_\\alpha\\|<\\infty$.", k: "uniform boundedness|banach.{1,8}steinhaus" },
+    { n: "Open mapping and closed graph theorems", s: "A bounded linear map from a Banach space onto a Banach space is open; a bounded bijection has a bounded inverse. A linear map between Banach spaces with closed graph is bounded.", k: "open mapping|closed graph|bounded inverse" },
+    { n: "Riesz representation (Hilbert space)", s: "Every bounded linear functional on a Hilbert space is $f(x)=\\langle x,y\\rangle$ for a unique $y$, and $\\|f\\|=\\|y\\|$.", k: "riesz representation|riesz.{1,10}fr.chet" },
+    { n: "Projection theorem", s: "For a closed subspace $M$ of a Hilbert space, $H=M\\oplus M^\\perp$, and each $x$ has a unique nearest point in $M$.", k: "projection|orthogonal complement|m\\^\\\\perp" },
+    { n: "Orthonormal sets", s: "Bessel: $\\sum|\\langle x,e_n\\rangle|^2\\le\\|x\\|^2$. For an orthonormal basis, Parseval: equality holds and $x=\\sum\\langle x,e_n\\rangle e_n$.", k: "bessel'?s? inequality|parseval|orthonormal" },
+    { n: "Parallelogram law", s: "A norm comes from an inner product iff $\\|x+y\\|^2+\\|x-y\\|^2=2\\|x\\|^2+2\\|y\\|^2$ for all $x,y$. Among $\\ell^p$ spaces only $\\ell^2$ is a Hilbert space.", k: "parallelogram" },
+    { n: "$\\ell^p$ and $L^p$ spaces", s: "$\\ell^p\\subsetneq\\ell^q$ for $p<q$; $L^q[0,1]\\subsetneq L^p[0,1]$ for $p<q$. Hölder: $\\|fg\\|_1\\le\\|f\\|_p\\|g\\|_q$ with $\\frac1p+\\frac1q=1$. The dual of $\\ell^p$ ($1<p<\\infty$) is $\\ell^q$.", k: "\\\\ell\\^|l\\^p|l\\^2|h.?.?lder" },
+    { n: "Adjoint and special operators", s: "$\\langle Tx,y\\rangle=\\langle x,T^*y\\rangle$, $\\|T^*\\|=\\|T\\|$, $\\|T^*T\\|=\\|T\\|^2$. Self-adjoint operators have real spectrum; compact self-adjoint operators have an orthonormal basis of eigenvectors.", k: "adjoint|self.adjoint|compact operator|spectrum" }
+  ] },
+  { subject: "Measure & Integration", symbol: "&mu;", items: [
+    { n: "Lebesgue measure", s: "Countable sets have measure zero; the Cantor set is uncountable with measure zero; there are closed nowhere dense sets of positive measure (fat Cantor sets). Non-measurable sets exist (Vitali).", k: "lebesgue measure|measure zero|null set|cantor|vitali|non.measurable" },
+    { n: "Monotone convergence theorem", s: "If $0\\le f_n\\uparrow f$ a.e., then $\\int f_n\\to\\int f$.", k: "monotone convergence" },
+    { n: "Fatou's lemma", s: "For $f_n\\ge0$: $\\int\\liminf f_n\\le\\liminf\\int f_n$.", k: "fatou" },
+    { n: "Dominated convergence theorem", s: "If $f_n\\to f$ a.e. and $|f_n|\\le g$ with $g$ integrable, then $\\int f_n\\to\\int f$.", k: "dominated convergence" },
+    { n: "Riemann and Lebesgue integrals", s: "A Riemann integrable function on $[a,b]$ is Lebesgue integrable with the same integral. $\\chi_{\\mathbb Q}$ on $[0,1]$ is Lebesgue integrable (integral $0$) but not Riemann integrable.", k: "lebesgue integra|\\\\chi_\\{?\\\\q" },
+    { n: "Modes of convergence", s: "Convergence in $L^p$ implies convergence in measure, and a subsequence converges a.e. On a finite measure space, a.e. convergence implies convergence in measure; Egorov: a.e. convergence is almost uniform.", k: "in measure|egorov|almost everywhere|a\\.e\\." }
+  ] },
+  { subject: "Ordinary Differential Equations", symbol: "y&prime;", items: [
+    { n: "First-order linear equation", s: "$y'+P(x)y=Q(x)$: integrating factor $e^{\\int P\\,dx}$, and $y\\,e^{\\int P}=\\int Qe^{\\int P}dx+c$.", k: "integrating factor|linear (first.order|ode)" },
+    { n: "Exact equations", s: "$M\\,dx+N\\,dy=0$ is exact iff $M_y=N_x$. If $\\dfrac{M_y-N_x}{N}$ depends only on $x$, then $e^{\\int\\frac{M_y-N_x}{N}dx}$ is an integrating factor.", k: "exact (equation|differential|ode)|is exact|not exact|m_y\\s*=\\s*n_x" },
+    { n: "Bernoulli and Clairaut equations", s: "Bernoulli $y'+Py=Qy^n$: put $v=y^{1-n}$. Clairaut $y=xp+f(p)$, $p=y'$: general solution $y=cx+f(c)$; the singular solution comes from eliminating $p$ with $x+f'(p)=0$.", k: "bernoulli|clairaut|singular solution" },
+    { n: "Existence and uniqueness (Picard–Lindelöf)", s: "If $f$ is continuous and Lipschitz in $y$ near $(x_0,y_0)$, then $y'=f(x,y)$, $y(x_0)=y_0$ has a unique local solution, the limit of Picard iterates.", k: "picard|lipschitz|existence and uniqueness|unique solution" },
+    { n: "Wronskian and Abel's formula", s: "For $y''+p(x)y'+q(x)y=0$: $W(x)=Ce^{-\\int p\\,dx}$, so $W$ is either never zero or identically zero; solutions are independent iff $W\\ne0$.", k: "wronskian|abel'?s? (formula|identity)" },
+    { n: "Constant-coefficient equations", s: "Roots $m$ of the auxiliary equation give $e^{mx}$; a root of multiplicity $k$ gives $x^je^{mx}$, $j<k$; complex roots $\\alpha\\pm i\\beta$ give $e^{\\alpha x}\\cos\\beta x,\\ e^{\\alpha x}\\sin\\beta x$.", k: "auxiliary|characteristic (equation|roots)|constant coefficient" },
+    { n: "Particular integrals", s: "Undetermined coefficients for $e^{ax}$, polynomials, $\\sin$, $\\cos$ (multiply by $x^k$ at resonance). Variation of parameters: $y_p=-y_1\\int\\dfrac{y_2r}{W}+y_2\\int\\dfrac{y_1r}{W}$ for $y''+py'+qy=r$.", k: "undetermined|variation of parameters|particular (integral|solution)" },
+    { n: "Cauchy–Euler equation", s: "$x^2y''+axy'+by=0$: try $y=x^m$, giving $m(m-1)+am+b=0$; equivalently put $x=e^t$.", k: "cauchy.{1,8}euler|euler.{1,8}cauchy" },
+    { n: "Series solutions (Frobenius)", s: "Near an ordinary point, power series solutions exist with radius at least the distance to the nearest singular point. Near a regular singular point try $y=\\sum a_nx^{n+r}$; the indicial equation gives $r$.", k: "frobenius|indicial|regular singular|power series solution|ordinary point" },
+    { n: "Legendre and Bessel functions", s: "$P_n$: $\\int_{-1}^1P_mP_n\\,dx=\\dfrac{2}{2n+1}\\delta_{mn}$, Rodrigues $P_n=\\dfrac1{2^nn!}\\dfrac{d^n}{dx^n}(x^2-1)^n$. Bessel: $\\dfrac{d}{dx}\\big(x^nJ_n\\big)=x^nJ_{n-1}$, $J_{1/2}(x)=\\sqrt{\\frac2{\\pi x}}\\sin x$.", k: "legendre|bessel|rodrigues" },
+    { n: "Laplace transform", s: "$\\mathcal L\\{f'\\}=sF(s)-f(0)$, $\\mathcal L\\{e^{at}f\\}=F(s-a)$, $\\mathcal L\\{t^n\\}=\\dfrac{n!}{s^{n+1}}$, $\\mathcal L\\{f*g\\}=FG$.", k: "laplace transform|\\\\mathcal\\s*\\{?l" },
+    { n: "Sturm–Liouville problems", s: "For $(py')'+(q+\\lambda r)y=0$ with separated boundary conditions ($p,r>0$): eigenvalues are real and simple, and eigenfunctions for different eigenvalues are orthogonal with weight $r$.", k: "sturm" },
+    { n: "Linear systems", s: "$X'=AX$ has solution $X=e^{At}X_0$. The equilibrium $0$ is asymptotically stable iff every eigenvalue of $A$ has negative real part.", k: "x'\\s*=\\s*ax|linear system|e\\^\\{at\\}|stab(le|ility)" }
+  ] },
+  { subject: "Partial Differential Equations", symbol: "&part;", items: [
+    { n: "Lagrange's method", s: "For $Pp+Qq=R$: solve $\\dfrac{dx}{P}=\\dfrac{dy}{Q}=\\dfrac{dz}{R}$ to get $u=c_1$, $v=c_2$; the general solution is $\\phi(u,v)=0$.", k: "lagrange'?s? (method|equation)|dx/p|\\\\frac\\{dx\\}\\{p\\}" },
+    { n: "Charpit's method", s: "For $f(x,y,z,p,q)=0$: $\\dfrac{dx}{f_p}=\\dfrac{dy}{f_q}=\\dfrac{dz}{pf_p+qf_q}=\\dfrac{-dp}{f_x+pf_z}=\\dfrac{-dq}{f_y+qf_z}$.", k: "charpit" },
+    { n: "Classification of second-order equations", s: "$Au_{xx}+2Bu_{xy}+Cu_{yy}+\\dots=0$ is hyperbolic if $B^2-AC>0$, parabolic if $B^2-AC=0$, elliptic if $B^2-AC<0$.", k: "hyperbolic|parabolic|elliptic|b\\^2\\s*-\\s*ac|classif" },
+    { n: "D'Alembert's formula", s: "$u_{tt}=c^2u_{xx}$, $u(x,0)=f$, $u_t(x,0)=g$: $u=\\dfrac{f(x+ct)+f(x-ct)}2+\\dfrac1{2c}\\int_{x-ct}^{x+ct}g(s)\\,ds$.", k: "d.alembert" },
+    { n: "Heat equation", s: "On $[0,L]$ with $u=0$ at the ends: $u=\\sum b_ne^{-(n\\pi/L)^2kt}\\sin\\dfrac{n\\pi x}{L}$. Maximum principle: the maximum is attained on the bottom or the sides of the region.", k: "heat equation|heat kernel|maximum principle" },
+    { n: "Laplace's equation", s: "Harmonic functions satisfy the mean value property and the maximum principle; the Dirichlet problem has at most one solution. In a disc: Poisson integral formula.", k: "laplace'?s? equation|dirichlet problem|poisson (kernel|integral)|mean value property" },
+    { n: "Separation of variables", s: "Try $u=X(x)T(t)$, separate into ODEs with a constant $-\\lambda$, solve the eigenvalue problem from the boundary conditions, and superpose.", k: "separation of variables|x\\(x\\)t\\(t\\)" }
+  ] },
+  { subject: "Numerical Analysis", symbol: "&asymp;", items: [
+    { n: "Bisection method", s: "If $f(a)f(b)<0$, halving gives a root to within $\\dfrac{b-a}{2^n}$ after $n$ steps (linear convergence).", k: "bisection" },
+    { n: "Newton–Raphson method", s: "$x_{n+1}=x_n-\\dfrac{f(x_n)}{f'(x_n)}$; quadratic convergence at a simple root, linear at a multiple root (restore with $x_{n+1}=x_n-m\\frac{f}{f'}$ for a root of multiplicity $m$).", k: "newton" },
+    { n: "Secant and fixed-point iteration", s: "Secant method: order $\\frac{1+\\sqrt5}2\\approx1.618$. $x_{n+1}=g(x_n)$ converges near a fixed point $\\alpha$ if $|g'(\\alpha)|<1$; the order is the first $k$ with $g^{(k)}(\\alpha)\\ne0$.", k: "secant|fixed.point iteration|order of convergence" },
+    { n: "Interpolation error", s: "$f(x)-p_n(x)=\\dfrac{f^{(n+1)}(\\xi)}{(n+1)!}\\prod_{i=0}^n(x-x_i)$. The $n$-th divided difference of a polynomial of degree $n$ is its leading coefficient.", k: "interpolat|divided difference" },
+    { n: "Trapezoidal and Simpson's rules", s: "Trapezoidal: exact for degree $\\le1$, error $-\\dfrac{(b-a)h^2}{12}f''(\\xi)$. Simpson's $\\frac13$: exact for degree $\\le3$, error $-\\dfrac{(b-a)h^4}{180}f^{(4)}(\\xi)$.", k: "trapezoid|simpson" },
+    { n: "Gaussian quadrature", s: "An $n$-point Gauss–Legendre rule is exact for polynomials of degree $\\le2n-1$. Two-point rule: $\\int_{-1}^1f\\approx f(-\\tfrac1{\\sqrt3})+f(\\tfrac1{\\sqrt3})$.", k: "gauss\\w*.{0,25}(quadrature|two.point|legendre)|quadrature" },
+    { n: "Euler and Runge–Kutta methods", s: "Euler: $y_{n+1}=y_n+hf(x_n,y_n)$, order $1$. Classical RK4 has order $4$. For $y'=\\lambda y$, Euler is stable iff $|1+h\\lambda|\\le1$.", k: "euler'?s? method|runge|rk4" },
+    { n: "Iterative methods for linear systems", s: "Jacobi and Gauss–Seidel converge for strictly diagonally dominant matrices; an iteration $x_{k+1}=Bx_k+c$ converges for every start iff the spectral radius $\\rho(B)<1$.", k: "jacobi|gauss.{1,8}seidel|diagonally dominant|spectral radius" }
+  ] },
+  { subject: "Linear Programming", symbol: "&le;", items: [
+    { n: "Fundamental theorem of LP", s: "If an LP has an optimal solution, it has one at a vertex (basic feasible solution). A bounded non-empty feasible region always has an optimum. Two optimal points give a whole segment of optima.", k: "basic feasible|vertex|extreme point|corner point|optimal solution" },
+    { n: "Simplex method", s: "Move between adjacent basic feasible solutions; the optimum is reached when no reduced cost can improve the objective. Alternative optima: a zero reduced cost for a non-basic variable. Unbounded: no positive entry in the entering column.", k: "simplex|reduced cost|z_j\\s*-\\s*c_j|entering" },
+    { n: "Duality theorems", s: "Weak duality: any primal feasible value is bounded by any dual feasible value. Strong duality: if either has an optimum, both do and the optimal values are equal. If one is unbounded the other is infeasible; both can be infeasible.", k: "dual (problem|simplex|lp|of the|variable|feasible)|duality|primal" },
+    { n: "Complementary slackness", s: "Feasible $x$ and $y$ are optimal iff each positive primal variable makes its dual constraint tight, and each slack primal constraint has a zero dual variable.", k: "complementary slackness" },
+    { n: "Transportation and assignment", s: "An $m\\times n$ balanced transportation problem has a basic solution with $m+n-1$ basic cells (fewer means degeneracy). Its constraint matrix is totally unimodular, so integer supplies give integer optima. Assignment: Hungarian method.", k: "transportation|assignment|hungarian|vogel|north.?west|m\\s*\\+\\s*n\\s*-\\s*1" }
+  ] },
+  { subject: "Probability & Statistics", symbol: "&sigma;", items: [
+    { n: "Bayes' theorem", s: "$P(A_i\\mid B)=\\dfrac{P(B\\mid A_i)P(A_i)}{\\sum_jP(B\\mid A_j)P(A_j)}$ for a partition $A_1,\\dots,A_n$.", k: "bayes|total probability" },
+    { n: "Expectation and variance", s: "$E$ is linear; $\\operatorname{Var}(aX+b)=a^2\\operatorname{Var}X$; $\\operatorname{Var}(X+Y)=\\operatorname{Var}X+\\operatorname{Var}Y+2\\operatorname{Cov}(X,Y)$. Tower rule $E[E(X\\mid Y)]=E X$; $\\operatorname{Var}X=E\\operatorname{Var}(X\\mid Y)+\\operatorname{Var}E(X\\mid Y)$.", k: "expect|variance|covariance" },
+    { n: "Standard distributions", s: "Binomial$(n,p)$: mean $np$, variance $np(1-p)$. Poisson$(\\lambda)$: mean $=$ variance $=\\lambda$, sums of independent Poissons are Poisson. Exponential$(\\lambda)$: mean $1/\\lambda$, memoryless. Normal: $aX+b$ ($a\\ne0$) is normal; sums of independent normals are normal.", k: "binomial|poisson distribution|poisson\\(|exponential distribution|exponential with|normal distribution|n\\(\\s*\\\\mu|memoryless" },
+    { n: "Inequalities", s: "Markov: $P(X\\ge a)\\le\\dfrac{EX}{a}$ for $X\\ge0$. Chebyshev: $P(|X-\\mu|\\ge k\\sigma)\\le\\dfrac1{k^2}$. Jensen: $\\varphi(EX)\\le E\\varphi(X)$ for convex $\\varphi$.", k: "markov'?s? inequality|chebyshev|jensen" },
+    { n: "Limit theorems", s: "Weak law: $\\bar X_n\\to\\mu$ in probability (finite variance). Central limit theorem: $\\dfrac{\\sqrt n(\\bar X_n-\\mu)}{\\sigma}\\to N(0,1)$ in distribution.", k: "law of large|central limit|\\bclt\\b" },
+    { n: "Sampling distributions", s: "For a normal sample: $\\bar X\\sim N(\\mu,\\sigma^2/n)$, $\\dfrac{(n-1)S^2}{\\sigma^2}\\sim\\chi^2_{n-1}$, independent of $\\bar X$, and $\\dfrac{\\bar X-\\mu}{S/\\sqrt n}\\sim t_{n-1}$.", k: "chi.?square|\\\\chi\\^2|t.distribution|t_\\{?n|f.distribution|sample mean" },
+    { n: "Estimation", s: "An estimator is unbiased if $E\\hat\\theta=\\theta$. Rao–Blackwell and Lehmann–Scheffé: an unbiased function of a complete sufficient statistic is the UMVUE. The factorisation theorem identifies sufficient statistics. MLEs are invariant: the MLE of $g(\\theta)$ is $g(\\hat\\theta)$.", k: "unbiased|umvue|sufficien|rao|maximum likelihood|\\bmle\\b|lehmann" },
+    { n: "Testing hypotheses", s: "Neyman–Pearson lemma: for simple $H_0$ vs $H_1$, the likelihood-ratio test is most powerful at its size. Type I error $=P(\\text{reject }H_0\\mid H_0)$; power $=1-P(\\text{type II error})$.", k: "neyman|most powerful|type.i|power of" }
+  ] },
+  { subject: "Calculus of Variations, Integral Equations & Mechanics", symbol: "&delta;", items: [
+    { n: "Euler–Lagrange equation", s: "Extremals of $\\int F(x,y,y')\\,dx$ satisfy $F_y-\\dfrac{d}{dx}F_{y'}=0$. If $F$ has no $x$: $F-y'F_{y'}=$ constant (Beltrami). Legendre's condition for a minimum: $F_{y'y'}\\ge0$.", k: "euler.{1,8}lagrange|beltrami|extremal|legendre'?s? condition" },
+    { n: "Classical extremals", s: "Shortest path in the plane: straight lines. Geodesics on a sphere: great circles. Brachistochrone: cycloid. Minimal surface of revolution: catenary. Isoperimetric problem: circle.", k: "brachistochrone|geodesic|catenary|isoperimetric|cycloid" },
+    { n: "Volterra and Fredholm equations", s: "A Volterra equation of the second kind has a unique continuous solution for every $\\lambda$ (Neumann series). A Fredholm equation with separable kernel $\\sum a_i(x)b_i(t)$ reduces to a linear system; its characteristic values are where the determinant vanishes.", k: "volterra|fredholm|separable kernel|degenerate kernel|resolvent" },
+    { n: "Lagrangian mechanics", s: "With $L=T-V$, the equations of motion are $\\dfrac{d}{dt}\\dfrac{\\partial L}{\\partial\\dot q_i}-\\dfrac{\\partial L}{\\partial q_i}=0$. A coordinate absent from $L$ is cyclic and its momentum is conserved.", k: "lagrangian|generalized coordinate|cyclic coordinate|equations? of motion" },
+    { n: "Hamiltonian mechanics", s: "$H=\\sum p_i\\dot q_i-L$, $\\dot q_i=\\dfrac{\\partial H}{\\partial p_i}$, $\\dot p_i=-\\dfrac{\\partial H}{\\partial q_i}$. If $L$ has no explicit $t$ and the constraints are fixed, $H=T+V$ is conserved.", k: "hamiltonian" },
+    { n: "Moments of inertia", s: "Parallel axis theorem: $I=I_{cm}+Md^2$. Perpendicular axis theorem (plane lamina): $I_z=I_x+I_y$. A free rigid body has $6$ degrees of freedom.", k: "moment of inertia|parallel axis|perpendicular axis|degrees? of freedom" }
+  ] }
+];
+</script>
 <script>window.ACCESS_HASHES = []; window.SITE.publicDemo = true;</script>
 <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth-compat.js"></script>
@@ -3167,7 +3382,8 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
   for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i) ^ k.charCodeAt(i % k.length);
   var list = JSON.parse(new TextDecoder().decode(u));
   window.READ_DATA = list;
-})();</script>
+})();
+window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"tifr":6,"mppsc":14,"gate":8}},"4.10":{"t":201,"e":{"hpsc":73,"csir-net":25,"iit-jam":32,"tifr":18,"mppsc":27,"gate":26}},"3.3":{"t":581,"e":{"hpsc":211,"csir-net":132,"iit-jam":36,"tifr":45,"mppsc":61,"gate":96}},"3.5":{"t":196,"e":{"hpsc":89,"csir-net":46,"iit-jam":1,"tifr":17,"mppsc":18,"gate":25}},"5.4":{"t":82,"e":{"hpsc":24,"csir-net":19,"iit-jam":2,"tifr":2,"mppsc":15,"gate":20}},"3.2":{"t":8,"e":{"hpsc":5,"csir-net":3}},"10.1":{"t":113,"e":{"hpsc":21,"csir-net":28,"iit-jam":15,"tifr":4,"mppsc":19,"gate":26}},"10.8":{"t":37,"e":{"hpsc":8,"csir-net":4,"iit-jam":3,"mppsc":5,"gate":17}},"7.4":{"t":180,"e":{"hpsc":53,"csir-net":22,"iit-jam":14,"tifr":8,"mppsc":32,"gate":51}},"3.8":{"t":81,"e":{"hpsc":35,"csir-net":16,"iit-jam":3,"tifr":3,"mppsc":9,"gate":15}},"3.10":{"t":79,"e":{"hpsc":37,"csir-net":20,"iit-jam":1,"tifr":3,"mppsc":11,"gate":7}},"3.6":{"t":22,"e":{"hpsc":4,"csir-net":10,"tifr":1,"mppsc":2,"gate":5}},"3.7":{"t":74,"e":{"hpsc":31,"csir-net":20,"iit-jam":4,"tifr":2,"mppsc":9,"gate":8}},"4.4":{"t":113,"e":{"hpsc":29,"csir-net":36,"iit-jam":14,"tifr":6,"mppsc":8,"gate":20}},"3.9":{"t":216,"e":{"hpsc":75,"csir-net":34,"iit-jam":8,"tifr":28,"mppsc":38,"gate":33}},"8.6":{"t":70,"e":{"hpsc":17,"csir-net":10,"iit-jam":4,"tifr":3,"mppsc":16,"gate":20}},"0.2":{"t":37,"e":{"hpsc":8,"csir-net":7,"iit-jam":5,"tifr":5,"mppsc":7,"gate":5}},"7.5":{"t":27,"e":{"hpsc":14,"csir-net":3,"tifr":1,"mppsc":6,"gate":3}},"1.0":{"t":38,"e":{"hpsc":8,"csir-net":8,"iit-jam":2,"tifr":2,"mppsc":12,"gate":6}},"8.1":{"t":36,"e":{"hpsc":10,"csir-net":3,"iit-jam":2,"tifr":1,"mppsc":13,"gate":7}},"1.2":{"t":21,"e":{"hpsc":5,"csir-net":6,"iit-jam":2,"tifr":1,"mppsc":4,"gate":3}},"7.1":{"t":247,"e":{"hpsc":55,"csir-net":44,"iit-jam":16,"tifr":33,"mppsc":38,"gate":61}},"1.9":{"t":89,"e":{"hpsc":20,"csir-net":23,"iit-jam":1,"tifr":27,"mppsc":10,"gate":8}},"1.13":{"t":62,"e":{"hpsc":22,"csir-net":12,"iit-jam":2,"tifr":2,"mppsc":9,"gate":15}},"8.9":{"t":150,"e":{"hpsc":35,"csir-net":17,"iit-jam":2,"tifr":3,"mppsc":36,"gate":57}},"9.5":{"t":23,"e":{"hpsc":10,"csir-net":1,"iit-jam":1,"mppsc":3,"gate":8}},"7.2":{"t":67,"e":{"hpsc":20,"csir-net":8,"iit-jam":1,"tifr":16,"mppsc":3,"gate":19}},"7.3":{"t":170,"e":{"hpsc":27,"csir-net":33,"iit-jam":13,"tifr":30,"mppsc":23,"gate":44}},"14.3":{"t":17,"e":{"hpsc":10,"csir-net":1,"tifr":1,"mppsc":3,"gate":2}},"14.5":{"t":49,"e":{"hpsc":15,"csir-net":2,"iit-jam":3,"tifr":2,"mppsc":11,"gate":16}},"1.1":{"t":34,"e":{"hpsc":8,"csir-net":11,"iit-jam":3,"tifr":7,"mppsc":5}},"9.0":{"t":69,"e":{"hpsc":23,"csir-net":12,"iit-jam":1,"tifr":9,"mppsc":10,"gate":14}},"10.3":{"t":141,"e":{"hpsc":38,"csir-net":47,"iit-jam":9,"tifr":12,"mppsc":9,"gate":26}},"7.6":{"t":33,"e":{"hpsc":13,"tifr":1,"mppsc":2,"gate":17}},"2.6":{"t":62,"e":{"hpsc":11,"csir-net":11,"iit-jam":8,"tifr":1,"mppsc":21,"gate":10}},"6.3":{"t":51,"e":{"hpsc":20,"csir-net":19,"mppsc":5,"gate":7}},"6.5":{"t":152,"e":{"hpsc":39,"csir-net":42,"tifr":1,"mppsc":37,"gate":33}},"6.11":{"t":19,"e":{"hpsc":6,"csir-net":5,"mppsc":4,"gate":4}},"0.4":{"t":27,"e":{"hpsc":8,"csir-net":4,"iit-jam":5,"tifr":4,"mppsc":4,"gate":2}},"6.9":{"t":30,"e":{"hpsc":13,"csir-net":9,"mppsc":5,"gate":3}},"11.4":{"t":35,"e":{"hpsc":13,"csir-net":10,"iit-jam":1,"mppsc":4,"gate":7}},"6.8":{"t":39,"e":{"hpsc":23,"csir-net":3,"mppsc":6,"gate":7}},"6.7":{"t":79,"e":{"hpsc":29,"csir-net":22,"iit-jam":2,"tifr":2,"mppsc":7,"gate":17}},"6.4":{"t":47,"e":{"hpsc":14,"csir-net":11,"iit-jam":4,"mppsc":8,"gate":10}},"4.1":{"t":200,"e":{"hpsc":67,"csir-net":35,"iit-jam":26,"tifr":23,"mppsc":26,"gate":23}},"4.8":{"t":208,"e":{"hpsc":85,"csir-net":33,"iit-jam":15,"tifr":14,"mppsc":33,"gate":28}},"5.6":{"t":28,"e":{"hpsc":16,"csir-net":7,"mppsc":4,"gate":1}},"4.3":{"t":80,"e":{"hpsc":26,"csir-net":16,"iit-jam":7,"tifr":6,"mppsc":16,"gate":9}},"15.4":{"t":13,"e":{"hpsc":6,"mppsc":3,"gate":4}},"4.7":{"t":78,"e":{"hpsc":41,"csir-net":11,"iit-jam":2,"tifr":5,"mppsc":11,"gate":8}},"5.5":{"t":54,"e":{"hpsc":19,"csir-net":26,"tifr":1,"mppsc":4,"gate":4}},"5.2":{"t":55,"e":{"hpsc":14,"csir-net":18,"tifr":1,"mppsc":10,"gate":12}},"5.1":{"t":82,"e":{"hpsc":33,"csir-net":16,"iit-jam":7,"tifr":6,"mppsc":13,"gate":7}},"5.3":{"t":126,"e":{"hpsc":52,"csir-net":26,"tifr":10,"mppsc":18,"gate":20}},"5.0":{"t":57,"e":{"hpsc":10,"csir-net":28,"mppsc":4,"gate":15}},"14.1":{"t":75,"e":{"hpsc":27,"csir-net":2,"iit-jam":2,"tifr":1,"mppsc":24,"gate":19}},"14.2":{"t":71,"e":{"hpsc":24,"csir-net":4,"iit-jam":3,"mppsc":17,"gate":23}},"12.4":{"t":45,"e":{"hpsc":17,"csir-net":3,"mppsc":12,"gate":13}},"12.0":{"t":12,"e":{"hpsc":6,"mppsc":3,"gate":3}},"12.1":{"t":72,"e":{"hpsc":27,"csir-net":9,"tifr":4,"mppsc":17,"gate":15}},"12.2":{"t":27,"e":{"hpsc":11,"csir-net":4,"mppsc":6,"gate":6}},"12.6":{"t":47,"e":{"hpsc":18,"csir-net":9,"mppsc":9,"gate":11}},"12.3":{"t":59,"e":{"hpsc":19,"csir-net":8,"tifr":2,"mppsc":9,"gate":21}},"1.3":{"t":23,"e":{"hpsc":2,"csir-net":3,"iit-jam":8,"tifr":5,"mppsc":4,"gate":1}},"13.0":{"t":74,"e":{"hpsc":10,"csir-net":1,"iit-jam":1,"mppsc":32,"gate":30}},"11.2":{"t":58,"e":{"hpsc":20,"csir-net":12,"iit-jam":2,"mppsc":11,"gate":13}},"2.1":{"t":2,"e":{"hpsc":1,"gate":1}},"10.4":{"t":34,"e":{"hpsc":9,"csir-net":11,"iit-jam":3,"mppsc":7,"gate":4}},"10.7":{"t":5,"e":{"hpsc":1,"iit-jam":2,"mppsc":1,"gate":1}},"8.10":{"t":44,"e":{"hpsc":3,"csir-net":8,"mppsc":25,"gate":8}},"11.5":{"t":28,"e":{"hpsc":12,"mppsc":7,"gate":9}},"3.13":{"t":61,"e":{"hpsc":10,"csir-net":15,"iit-jam":10,"tifr":6,"mppsc":3,"gate":17}},"6.1":{"t":51,"e":{"hpsc":16,"csir-net":7,"mppsc":10,"gate":18}},"11.0":{"t":43,"e":{"hpsc":18,"csir-net":20,"gate":5}},"15.0":{"t":102,"e":{"hpsc":43,"csir-net":43,"gate":16}},"15.1":{"t":22,"e":{"hpsc":12,"csir-net":4,"mppsc":3,"gate":3}},"15.2":{"t":57,"e":{"hpsc":42,"csir-net":1,"mppsc":2,"gate":12}},"4.9":{"t":27,"e":{"hpsc":15,"csir-net":4,"tifr":2,"mppsc":3,"gate":3}},"4.5":{"t":36,"e":{"hpsc":14,"csir-net":5,"tifr":2,"mppsc":8,"gate":7}},"0.14":{"t":9,"e":{"hpsc":6,"mppsc":3}},"3.12":{"t":27,"e":{"hpsc":6,"csir-net":1,"tifr":3,"mppsc":10,"gate":7}},"1.8":{"t":9,"e":{"hpsc":2,"csir-net":1,"iit-jam":2,"tifr":2,"mppsc":2}},"1.10":{"t":31,"e":{"hpsc":9,"csir-net":5,"iit-jam":2,"tifr":2,"mppsc":5,"gate":8}},"1.17":{"t":10,"e":{"hpsc":3,"tifr":1,"mppsc":3,"gate":3}},"7.7":{"t":12,"e":{"hpsc":5,"csir-net":1,"mppsc":1,"gate":5}},"6.6":{"t":116,"e":{"hpsc":24,"csir-net":25,"tifr":2,"mppsc":31,"gate":34}},"3.4":{"t":41,"e":{"hpsc":10,"csir-net":12,"iit-jam":2,"tifr":6,"mppsc":5,"gate":6}},"4.11":{"t":35,"e":{"hpsc":8,"csir-net":7,"iit-jam":7,"tifr":5,"mppsc":5,"gate":3}},"1.7":{"t":65,"e":{"hpsc":18,"csir-net":16,"iit-jam":8,"tifr":4,"mppsc":10,"gate":9}},"10.9":{"t":66,"e":{"hpsc":19,"csir-net":6,"iit-jam":1,"mppsc":22,"gate":18}},"12.5":{"t":14,"e":{"hpsc":5,"csir-net":6,"mppsc":2,"gate":1}},"1.18":{"t":19,"e":{"hpsc":3,"csir-net":1,"iit-jam":1,"tifr":3,"mppsc":9,"gate":2}},"12.7":{"t":65,"e":{"hpsc":18,"csir-net":16,"iit-jam":3,"tifr":2,"mppsc":11,"gate":15}},"10.12":{"t":41,"e":{"hpsc":21,"csir-net":13,"mppsc":4,"gate":3}},"13.2":{"t":34,"e":{"hpsc":5,"csir-net":2,"mppsc":2,"gate":25}},"15.5":{"t":23,"e":{"hpsc":14,"mppsc":6,"gate":3}},"15.3":{"t":27,"e":{"hpsc":8,"csir-net":3,"gate":16}},"0.7":{"t":30,"e":{"hpsc":7,"csir-net":6,"iit-jam":7,"tifr":5,"mppsc":4,"gate":1}},"10.11":{"t":18,"e":{"hpsc":8,"csir-net":6,"mppsc":1,"gate":3}},"10.6":{"t":46,"e":{"hpsc":7,"csir-net":8,"iit-jam":7,"mppsc":15,"gate":9}},"11.3":{"t":23,"e":{"hpsc":5,"csir-net":3,"iit-jam":1,"mppsc":4,"gate":10}},"10.5":{"t":25,"e":{"hpsc":3,"csir-net":5,"iit-jam":1,"mppsc":8,"gate":8}},"0.13":{"t":28,"e":{"hpsc":7,"csir-net":8,"iit-jam":4,"tifr":2,"mppsc":5,"gate":2}},"7.0":{"t":37,"e":{"hpsc":10,"csir-net":7,"iit-jam":4,"tifr":1,"mppsc":8,"gate":7}},"0.1":{"t":16,"e":{"hpsc":3,"csir-net":5,"iit-jam":4,"mppsc":4}},"0.11":{"t":6,"e":{"hpsc":2,"csir-net":1,"iit-jam":1,"mppsc":2}},"0.12":{"t":6,"e":{"hpsc":2,"csir-net":2,"mppsc":2}},"1.14":{"t":3,"e":{"hpsc":2,"mppsc":1}},"0.8":{"t":19,"e":{"hpsc":5,"csir-net":4,"iit-jam":5,"mppsc":3,"gate":2}},"0.9":{"t":18,"e":{"hpsc":7,"csir-net":2,"iit-jam":5,"mppsc":4}},"0.15":{"t":43,"e":{"hpsc":5,"csir-net":13,"iit-jam":9,"mppsc":8,"gate":8}},"0.17":{"t":30,"e":{"hpsc":12,"csir-net":3,"iit-jam":5,"mppsc":8,"gate":2}},"1.4":{"t":45,"e":{"hpsc":9,"csir-net":9,"iit-jam":9,"tifr":9,"mppsc":6,"gate":3}},"9.3":{"t":11,"e":{"hpsc":2,"csir-net":1,"tifr":1,"gate":7}},"9.4":{"t":12,"e":{"hpsc":1,"csir-net":4,"mppsc":2,"gate":5}},"6.10":{"t":48,"e":{"hpsc":7,"csir-net":23,"mppsc":10,"gate":8}},"6.0":{"t":22,"e":{"hpsc":4,"csir-net":7,"mppsc":5,"gate":6}},"8.4":{"t":28,"e":{"hpsc":3,"csir-net":8,"mppsc":9,"gate":8}},"13.1":{"t":15,"e":{"hpsc":2,"gate":13}},"10.0":{"t":42,"e":{"hpsc":8,"csir-net":2,"iit-jam":14,"mppsc":8,"gate":10}},"2.3":{"t":26,"e":{"hpsc":6,"csir-net":1,"iit-jam":8,"mppsc":4,"gate":7}},"2.7":{"t":41,"e":{"hpsc":7,"csir-net":6,"tifr":1,"mppsc":20,"gate":7}},"10.10":{"t":30,"e":{"hpsc":18,"mppsc":2,"gate":10}},"11.6":{"t":7,"e":{"hpsc":3,"csir-net":1,"mppsc":1,"gate":2}},"3.11":{"t":7,"e":{"hpsc":2,"csir-net":1,"mppsc":2,"gate":2}},"8.7":{"t":62,"e":{"hpsc":12,"csir-net":13,"iit-jam":1,"tifr":1,"mppsc":16,"gate":19}},"6.2":{"t":12,"e":{"hpsc":3,"csir-net":1,"iit-jam":1,"mppsc":6,"gate":1}},"4.6":{"t":1,"e":{"hpsc":1}},"14.0":{"t":6,"e":{"hpsc":1,"mppsc":4,"gate":1}},"14.6":{"t":57,"e":{"hpsc":9,"csir-net":9,"iit-jam":2,"tifr":2,"mppsc":13,"gate":22}},"9.1":{"t":3,"e":{"hpsc":2,"mppsc":1}},"9.2":{"t":6,"e":{"hpsc":3,"mppsc":1,"gate":2}},"13.4":{"t":26,"e":{"hpsc":3,"mppsc":1,"gate":22}},"10.2":{"t":30,"e":{"hpsc":10,"csir-net":1,"iit-jam":4,"mppsc":10,"gate":5}},"2.2":{"t":3,"e":{"hpsc":1,"csir-net":1,"gate":1}},"3.0":{"t":52,"e":{"hpsc":6,"csir-net":20,"iit-jam":13,"mppsc":5,"gate":8}},"14.7":{"t":35,"e":{"hpsc":3,"csir-net":4,"iit-jam":3,"tifr":5,"mppsc":10,"gate":10}},"2.11":{"t":16,"e":{"hpsc":2,"iit-jam":1,"mppsc":10,"gate":3}},"11.1":{"t":7,"e":{"hpsc":1,"csir-net":4,"mppsc":2}},"2.4":{"t":4,"e":{"hpsc":3,"mppsc":1}},"0.5":{"t":7,"e":{"hpsc":1,"iit-jam":4,"mppsc":2}},"0.16":{"t":6,"e":{"hpsc":1,"csir-net":1,"iit-jam":2,"mppsc":2}},"0.6":{"t":12,"e":{"hpsc":4,"csir-net":3,"iit-jam":1,"tifr":1,"mppsc":3}},"1.11":{"t":5,"e":{"hpsc":1,"csir-net":1,"iit-jam":2,"gate":1}},"1.5":{"t":2,"e":{"hpsc":1,"mppsc":1}},"1.6":{"t":11,"e":{"hpsc":1,"csir-net":2,"iit-jam":5,"tifr":2,"gate":1}},"14.4":{"t":14,"e":{"hpsc":3,"mppsc":1,"gate":10}},"2.10":{"t":21,"e":{"hpsc":2,"csir-net":2,"iit-jam":3,"mppsc":6,"gate":8}},"7.8":{"t":5,"e":{"hpsc":2,"gate":3}},"13.3":{"t":3,"e":{"hpsc":1,"gate":2}},"2.0":{"t":19,"e":{"hpsc":4,"csir-net":10,"gate":5}},"3.1":{"t":3,"e":{"hpsc":1,"csir-net":1,"mppsc":1}},"8.8":{"t":10,"e":{"hpsc":1,"csir-net":1,"mppsc":5,"gate":3}},"1.16":{"t":5,"e":{"hpsc":1,"mppsc":1,"gate":3}},"8.0":{"t":33,"e":{"hpsc":1,"csir-net":2,"tifr":2,"mppsc":17,"gate":11}},"0.0":{"t":13,"e":{"hpsc":2,"csir-net":4,"iit-jam":2,"tifr":2,"mppsc":1,"gate":2}},"1.15":{"t":7,"e":{"hpsc":1,"mppsc":5,"gate":1}},"1.12":{"t":1,"e":{"hpsc":1}},"2.5":{"t":8,"e":{"csir-net":5,"gate":3}},"4.0":{"t":1,"e":{"csir-net":1}},"0.10":{"t":2,"e":{"csir-net":1,"mppsc":1}},"2.8":{"t":12,"e":{"csir-net":1,"iit-jam":2,"mppsc":7,"gate":2}},"2.9":{"t":13,"e":{"iit-jam":4,"mppsc":6,"gate":3}},"0.3":{"t":6,"e":{"iit-jam":4,"tifr":2}},"8.3":{"t":11,"e":{"tifr":1,"mppsc":5,"gate":5}},"8.5":{"t":5,"e":{"mppsc":2,"gate":3}},"8.2":{"t":13,"e":{"mppsc":5,"gate":8}}};</script>
 <script>(function () {
   "use strict";
 
@@ -5314,6 +5530,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     else if (view === "topic") viewTopic(arg, decodeURIComponent(parts[2] || ""));
     else if (view === "read") { if (!arg) viewReadHome("read"); else if (parts[2]) viewBook(arg, decodeURIComponent(parts[2])); else viewReadExam(arg); }
     else if (view === "revise") { location.replace("#/read"); }
+    else if (view === "concepts") viewConcepts();
     else notFound();
   }
 
@@ -6581,12 +6798,77 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     if (!list.length) return "";
     var n = list.reduce(function (a, b) { return a + b.total; }, 0);
     return '<section class="home-section rr-sec" aria-label="Read and Revise"><div class="rr-panel">' +
-      '<h2>Read &amp; Revise</h2><p class="rr-sub">Revise faster before the exam: read every previous-year question with its answer and full solution, ' +
-      "subject by subject, like a book. No timer, no marks. The first " + READ_FREE + " questions of every subject are free.</p>" +
+      '<h2>Read &amp; Revise</h2><p class="rr-sub">Revise faster before the exam. Read every previous-year question with its answer and full solution, ' +
+      "subject by subject, like a book: no timer, no marks. Then go over the theorems and key results that these questions use. " +
+      "The first " + READ_FREE + " questions of every subject are free.</p>" +
       '<div class="rr-tiles rr-one">' +
       '<a class="rr-tile2" href="#/read">' + tile("book", "rr-tile") + "<b>PYQ Library</b><small>" + n.toLocaleString("en-IN") +
       " solved questions of 6 exams &rarr;</small></a>" +
+      (window.CONCEPTS ? '<a class="rr-tile2" href="#/concepts">' + tile("book", "rr-tile") + "<b>Concept Sheet</b><small>" +
+        window.CONCEPTS.reduce(function (n, x) { return n + x.items.length; }, 0) + " theorems and key results used across all exams &rarr;</small></a>" : "") +
       "</div></div></section>";
+  }
+
+  // ---------- Concept Sheet: the named theorems and key results behind the PYQs ----------
+  // window.CONCEPTS (concepts.js) holds the sheet. For each entry the site shows how many
+  // previous-year questions of each exam use it, found by its pattern in the question and its
+  // solution. The counts are made from all questions (at build time on the website).
+  function conceptUses() {
+    if (window.CONCEPT_USES) return window.CONCEPT_USES;
+    var uses = {}, seen = {};
+    var list = (window.CONCEPTS || []).map(function (sub, si) {
+      return sub.items.map(function (c, ci) { return { id: si + "." + ci, re: new RegExp(c.k, "i") }; });
+    }).reduce(function (a, b) { return a.concat(b); }, []);
+    papers.forEach(function (p) {
+      if ((p.kind || "full") !== "full" && p.kind !== "bank") return;
+      p.sections.forEach(function (sec) {
+        sec.questions.forEach(function (q) {
+          if (!q.q) return;
+          var key = q.uid || String(q.q).slice(0, 200);
+          if (seen[key]) return;
+          seen[key] = 1;
+          var text = String(q.q) + " " + (q.options || []).join(" ") + " " + (q.explanation || "");
+          list.forEach(function (c) {
+            if (!c.re.test(text)) return;
+            var u = uses[c.id] || (uses[c.id] = { t: 0, e: {} });
+            u.t++; u.e[p.exam] = (u.e[p.exam] || 0) + 1;
+          });
+        });
+      });
+    });
+    window.CONCEPT_USES = uses;
+    return uses;
+  }
+  window.__conceptUses = conceptUses;   // used once by the build (tools/build-single.js)
+
+  // #/concepts: one sheet for all exams.
+  function viewConcepts() {
+    var C = window.CONCEPTS || [];
+    if (!C.length) return notFound();
+    var uses = conceptUses(), total = C.reduce(function (a, s) { return a + s.items.length; }, 0);
+    var html = '<main class="rr-reader"><div class="wrap"><a class="back" href="#/">&larr; Home</a>' +
+      '<div class="page-head rr-pagehead">' + tile("book", "rr-tile") + "<div><h1>Concept Sheet</h1><p>" + total +
+      " named theorems, tests and key results used across the previous-year questions of all six exams, subject by subject. " +
+      "Under each one: how many PYQs of each exam use it.</p></div></div>" +
+      '<nav class="rr-toc">' + C.map(function (s, i) { return '<a href="#cs-' + i + '" data-jump="cs-' + i + '">' + esc(s.subject) + "</a>"; }).join("") + "</nav>";
+    C.forEach(function (s, si) {
+      html += '<section class="rr-subject" id="cs-' + si + '"><h2><span class="sym" aria-hidden="true">' + sym(s.symbol) + "</span>" + esc(s.subject) +
+        " <small>" + s.items.length + "</small></h2><ol class=\"cs-list\">";
+      s.items.forEach(function (c, ci) {
+        var u = uses[si + "." + ci];
+        var where = u && u.t ? Object.keys(u.e).sort(function (a, b) { return u.e[b] - u.e[a]; }).map(function (ex) {
+          var e = examById(ex); return esc(e.short || e.name) + " " + u.e[ex];
+        }).join(" &middot; ") : "";
+        html += '<li class="cs-item"><b class="cs-name">' + c.n + '</b><div class="cs-stmt">' + c.s + "</div>" +
+          (u && u.t ? '<div class="cs-uses">Used in about <b>' + u.t + "</b> PYQ" + (u.t === 1 ? "" : "s") + ": " + where + "</div>" : "") + "</li>";
+      });
+      html += "</ol></section>";
+    });
+    app.innerHTML = html + '<p class="rr-end"><a href="#/">&larr; Home</a></p></div></main>';
+    Array.prototype.forEach.call(app.querySelectorAll("[data-jump]"), function (a) {
+      a.onclick = function (ev) { ev.preventDefault(); var t = document.getElementById(a.getAttribute("data-jump")); if (t) t.scrollIntoView({ behavior: "smooth" }); };
+    });
+    renderMath(app);
   }
 
   // #/read and #/revise: choose an exam.
