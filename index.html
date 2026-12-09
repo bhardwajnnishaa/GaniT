@@ -2281,14 +2281,15 @@ header.site .head-actions .btn .ic-tile svg.ico { stroke: #1c2c59; }
 .rr-subject h2 .sym { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, var(--band-1), var(--band-3)); color: #f6cf6a; }
 .rr-subject h2 small { color: var(--muted); font-weight: 400; font-family: var(--f-body); font-size: .8rem; }
 .rr-lines { list-style: none; padding: 0; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-.rr-lines li { display: grid; grid-template-columns: 30px 1fr; gap: 2px 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
-.rr-lines li:last-child { border-bottom: 0; }
+.rr-lines > li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.rr-lines > li:last-child { border-bottom: 0; }
 .rr-n { color: var(--hue, var(--accent)); font-weight: 700; font-size: .85rem; }
-.rr-lines small { grid-column: 2; color: var(--muted); font-size: .75rem; }
+.rr-lines > li > small { grid-column: 2; color: var(--muted); font-size: .75rem; }
 .rr-more { margin: 6px 2px 0; font-size: .85rem; color: var(--muted); }
 
 /* Revision points: question, answer, key idea */
-.rr-lines li { grid-template-columns: 30px 1fr; }
+.rr-pt { min-width: 0; overflow-wrap: anywhere; }
+.rr-pt .katex-display { overflow-x: auto; overflow-y: hidden; }
 .rr-pq { font-size: .95rem; }
 .rr-pa { margin-top: 4px; font-size: .9rem; color: var(--good, #157347); }
 .rr-pa b, .rr-pk b { color: var(--ink); }
