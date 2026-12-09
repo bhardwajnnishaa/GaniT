@@ -2307,6 +2307,16 @@ html.on-home .home-fab, html.on-result .home-fab { display: none; }
 html.in-test .home-fab { bottom: 86px; }
 @media print { .home-fab { display: none; } }
 .sc-line { display: block; margin-top: 3px; }
+
+/* Read & Revise on the home page: two small white tiles, in the style of the other cards */
+.rr-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rr-tile2 { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); color: var(--ink); text-decoration: none; }
+.rr-tile2:hover { border-color: #c49b4f; }
+.rr-tile2 .ic-tile.rr-tile { width: 42px; height: 42px; border-radius: 12px; }
+.rr-tile2 .ic-tile.rr-tile svg.ico { width: 24px; height: 24px; }
+.rr-tile2 b { display: block; margin-top: 8px; font-family: var(--f-display); font-size: 1rem; }
+.rr-tile2 small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+@media (min-width: 700px) { .rr-tiles { max-width: 640px; } }
 </style>
 
   <header class="site">
@@ -6483,7 +6493,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
         if (qs.every(function (q) { return typeof q.order === "number"; })) qs.sort(function (a, b) { return a.order - b.order; });
         var parts = cut(qs), slug = t.slug;
         ex.subjects.push({ slug: slug, name: t.name, symbol: t.symbol, written: !!t.written, total: qs.length, free: parts[0],
-          docs: chunkDocs(parts[1], "read-" + e.id + "-" + slug, e.id, t.name + " — solved book") });
+          docs: chunkDocs(parts[1], "read-" + e.id + "-" + slug, e.id, t.name + " — PYQ library") });
         ex.total += qs.length;
         // Revision points: the question, its answer and the key idea (the shortcut, or else the
         // key result), so each point makes sense on its own. A repeated question is kept once.
@@ -6544,21 +6554,20 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var list = books();
     if (!list.length) return "";
     var n = list.reduce(function (a, b) { return a + b.total; }, 0);
-    var names = list.map(function (b) { var e = examById(b.id); return esc(e.short || e.name); });
-    return '<section class="home-section rr-sec" aria-label="Read and Revise"><div class="rr-banner">' +
-      '<div class="rr-head">' + tile("book", "rr-tile") + '<div><div class="rr-kick">New &middot; for every exam</div><h2>Read &amp; Revise</h2></div></div>' +
-      "<p>All " + n.toLocaleString("en-IN") + " solved questions of " + names.slice(0, -1).join(", ") + " and " + names[names.length - 1] +
-      ", to read like a book, and one Master Revision sheet for each exam.</p>" +
-      '<div class="rr-row"><a class="rr-btn rr-gold" href="#/read">Solved Books</a><a class="rr-btn rr-out" href="#/revise">Master Revision</a></div>' +
-      '<p class="rr-lock">&#128274; Read on this site only &middot; no download &middot; your Student ID on every page &middot; the first ' +
-      READ_FREE + " questions of every subject are free</p></div></section>";
+    return '<section class="home-section rr-sec" aria-label="Read and Revise">' +
+      '<div class="section-title"><h2>Read &amp; Revise</h2><span>First ' + READ_FREE + " of every subject free</span></div>" +
+      '<div class="rr-tiles">' +
+      '<a class="rr-tile2" href="#/read">' + tile("book", "rr-tile") + "<b>PYQ Library</b><small>" + n.toLocaleString("en-IN") +
+      " previous-year questions, fully solved</small></a>" +
+      '<a class="rr-tile2" href="#/revise">' + tile("book", "rr-tile") + "<b>Master Revision</b><small>Question, answer and key idea</small></a>" +
+      "</div></section>";
   }
 
   // #/read and #/revise: choose an exam.
   function viewReadHome(mode) {
     var rev = mode === "revise";
     var html = '<main><div class="wrap"><a class="back" href="#/">&larr; Home</a>' +
-      '<div class="page-head rr-pagehead">' + tile("book", "rr-tile") + "<div><h1>" + (rev ? "Master Revision" : "Solved Books") + "</h1><p>" +
+      '<div class="page-head rr-pagehead">' + tile("book", "rr-tile") + "<div><h1>" + (rev ? "Master Revision" : "PYQ Library") + "</h1><p>" +
       (rev ? "One sheet for each exam: every solved question with its answer and the key idea that solves it, subject by subject. Made for the last days before the exam."
         : "Every solved question of an exam, subject by subject, with the answer, the shortcut and the full solution, in one continuous page.") +
       "</p></div></div><div class=\"rr-exams\">";
@@ -6578,8 +6587,8 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var b = bookOf(examId);
     if (!b) return notFound();
     var e = examById(examId), open = readOpen();
-    var html = '<main class="exam-hued" style="--hue:' + esc(e.hue) + '"><div class="wrap"><a class="back" href="#/read">&larr; Solved Books</a>' +
-      '<div class="page-head rr-pagehead">' + tile("book", "rr-tile") + "<div><h1>" + esc(e.short || e.name) + " &middot; Solved Book</h1><p>" +
+    var html = '<main class="exam-hued" style="--hue:' + esc(e.hue) + '"><div class="wrap"><a class="back" href="#/read">&larr; PYQ Library</a>' +
+      '<div class="page-head rr-pagehead">' + tile("book", "rr-tile") + "<div><h1>" + esc(e.short || e.name) + " &middot; PYQ Library</h1><p>" +
       b.total.toLocaleString("en-IN") + " previous-year questions with answers, shortcuts and full solutions.</p></div></div>" +
       '<div class="rr-subjects">';
     b.subjects.forEach(function (s) {
@@ -6670,7 +6679,7 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     if (!s) return notFound();
     var e = examById(examId);
     app.innerHTML = '<main class="exam-hued rr-reader" style="--hue:' + esc(e.hue) + '"><div class="wrap"><a class="back" href="#/read/' + esc(examId) + '">&larr; ' +
-      esc(e.short || e.name) + " &middot; Solved Book</a>" +
+      esc(e.short || e.name) + " &middot; PYQ Library</a>" +
       '<div class="page-head"><h1>' + esc(s.name) + "</h1><p>" + s.total + " questions, in exam order &middot; " + esc(e.short || e.name) + "</p></div>" +
       '<div id="rr-box"></div><div id="rr-tail"></div><p class="rr-end"><a href="#/read/' + esc(examId) + '">&larr; All subjects</a></p></div></main>';
     var box = document.getElementById("rr-box"), tail = document.getElementById("rr-tail");
