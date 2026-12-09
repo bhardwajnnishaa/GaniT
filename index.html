@@ -2317,6 +2317,11 @@ html.in-test .home-fab { bottom: 86px; }
 .rr-tile2 b { display: block; margin-top: 8px; font-family: var(--f-display); font-size: 1rem; }
 .rr-tile2 small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
 @media (min-width: 700px) { .rr-tiles { max-width: 640px; } }
+/* Read & Revise: heading and both tiles inside one rounded card */
+.rr-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); }
+.rr-panel h2 { margin: 0; font-size: 1.25rem; }
+.rr-panel .rr-sub { margin: 2px 0 12px; color: var(--muted); font-size: .9rem; }
+.rr-panel .rr-tile2 { background: var(--surface-2); box-shadow: none; border-color: var(--line); }
 </style>
 
   <header class="site">
@@ -6554,13 +6559,13 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     var list = books();
     if (!list.length) return "";
     var n = list.reduce(function (a, b) { return a + b.total; }, 0);
-    return '<section class="home-section rr-sec" aria-label="Read and Revise">' +
-      '<div class="section-title"><h2>Read &amp; Revise</h2><span>First ' + READ_FREE + " of every subject free</span></div>" +
+    return '<section class="home-section rr-sec" aria-label="Read and Revise"><div class="rr-panel">' +
+      '<h2>Read &amp; Revise</h2><p class="rr-sub">First ' + READ_FREE + " of every subject free</p>" +
       '<div class="rr-tiles">' +
       '<a class="rr-tile2" href="#/read">' + tile("book", "rr-tile") + "<b>PYQ Library</b><small>" + n.toLocaleString("en-IN") +
       " previous-year questions, fully solved</small></a>" +
       '<a class="rr-tile2" href="#/revise">' + tile("book", "rr-tile") + "<b>Master Revision</b><small>Question, answer and key idea</small></a>" +
-      "</div></section>";
+      "</div></div></section>";
   }
 
   // #/read and #/revise: choose an exam.
