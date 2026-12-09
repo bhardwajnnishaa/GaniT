@@ -2322,6 +2322,15 @@ html.in-test .home-fab { bottom: 86px; }
 .rr-panel h2 { margin: 0; font-size: 1.25rem; }
 .rr-panel .rr-sub { margin: 2px 0 12px; color: var(--muted); font-size: .9rem; }
 .rr-panel .rr-tile2 { background: var(--surface-2); box-shadow: none; border-color: var(--line); }
+
+/* ---------- One heading scale for the home page ----------
+   Main headings match "Coming next"; the titles inside each section are one step smaller. */
+.section-title h2, .free-panel h2, .rr-panel h2 { font-size: 1.75rem; line-height: 1.2; }
+.card h3, #exams .card h3, .feature h3, .steps-row h3, .price h3, .rr-tile2 b { font-size: 1.2rem; }
+@media (max-width: 640px) {
+  .section-title h2, .free-panel h2, .rr-panel h2 { font-size: 1.45rem; }
+  .card h3, #exams .card h3, .feature h3, .steps-row h3, .price h3, .rr-tile2 b { font-size: 1.1rem; }
+}
 </style>
 
   <header class="site">
