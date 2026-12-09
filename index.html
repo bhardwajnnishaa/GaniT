@@ -3806,8 +3806,9 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
       };
       var optText = function (p) {
         var t = testStatus(p);
-        return kindName(p) + " \u2014 " + String(p.title).replace(/ \u00b7 \d+ questions$/, "") +
-          " (" + totalQuestions(p) + " Qs, " + p.durationMinutes + " min)" + (t.inProgress ? " \u00b7 in progress" : t.done ? " \u00b7 done" : "");
+        // Short, so it fits on a phone: "JAM 2015 · 60 Qs · 180 min".
+        return String(p.title).replace(/ \u00b7 \d+ questions$/, "").replace(/ Paper$/, "").replace(/ AP Exam /, " ") +
+          " \u00b7 " + totalQuestions(p) + " Qs \u00b7 " + p.durationMinutes + " min" + (t.inProgress ? " \u00b7 in progress" : t.done ? " \u00b7 done" : "");
       };
       FREE_PICK = { freeOf: freeOf, optText: optText };
       html += '<section class="home-section free-pick" id="free" aria-label="Free tests">' +
