@@ -6580,10 +6580,11 @@ window.TestSeries = { queue: [], addPaper: function (p) { this.queue.push(p); } 
     if (!list.length) return "";
     var n = list.reduce(function (a, b) { return a + b.total; }, 0);
     return '<section class="home-section rr-sec" aria-label="Read and Revise"><div class="rr-panel">' +
-      '<h2>Read &amp; Revise</h2><p class="rr-sub">First ' + READ_FREE + " questions of every subject free</p>" +
+      '<h2>Read &amp; Revise</h2><p class="rr-sub">Revise faster before the exam: read every previous-year question with its answer and full solution, ' +
+      "subject by subject, like a book. No timer, no marks. The first " + READ_FREE + " questions of every subject are free.</p>" +
       '<div class="rr-tiles rr-one">' +
       '<a class="rr-tile2" href="#/read">' + tile("book", "rr-tile") + "<b>PYQ Library</b><small>" + n.toLocaleString("en-IN") +
-      " previous-year questions with options, answers and full solutions, subject by subject, in one continuous page</small></a>" +
+      " solved questions of 6 exams &rarr;</small></a>" +
       "</div></div></section>";
   }
 
