@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-c688f6f08f";</script>
+<script>window.BUILD_V = "itisiddham-d21001c05f";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2537,6 +2537,36 @@ html[data-theme="dark"] header.site svg.logo-mark { background: linear-gradient(
 .rr-q + .rr-q::after { content: ""; position: absolute; top: -22px; left: 4px; width: 12px; height: 12px; border-radius: 50%;
   background: #c49b4f; box-shadow: 0 0 0 3px rgba(196, 155, 79, .2); }
 .rr-src b { font-size: 1.35rem; font-family: "Playfair Display", Georgia, serif; color: var(--accent); margin-right: 4px; vertical-align: -0.08em; }
+
+/* Honour Roll: a round portrait with a gold ring */
+.thanks-card { align-items: center; }
+.thanks-photo { width: 72px; height: 72px; flex: none; border-radius: 50%; object-fit: cover;
+  border: 3px solid #c9a24f; box-shadow: 0 0 0 3px #fffdf7, 0 4px 12px rgba(120, 92, 30, .22); }
+.thanks-card b { font: 700 1.15rem var(--f-display); color: #1c2c59; }
+[data-theme="dark"] .thanks-card b { color: #f3ead2; }
+[data-theme="dark"] .thanks-photo { box-shadow: 0 0 0 3px #1f2433; }
+
+/* Spacing review (Dec 2026): clear gaps between exam cards; tighter Read & Revise, free-test and plan blocks */
+#exams .grid { gap: 34px; }
+@media (max-width: 640px) {
+  #exams .grid { gap: 30px; }
+  .rr-panel { padding: 14px 14px 12px; }
+  .rr-panel .rr-sub { margin: 4px 0 10px; font-size: .86rem; line-height: 1.45; }
+  .rr-tile2 { padding: 9px 11px; }
+  .rr-tile2 small { font-size: .74rem; }
+  .rr-one { gap: 8px; }
+  .free-panel { padding: 14px 14px 16px; }
+  .free-panel > p { margin: 0 0 10px; font-size: .86rem; }
+  .free-form { gap: 8px; }
+  .free-field { gap: 2px; }
+  .free-field select { padding: 8px 32px 8px 11px; font-size: .92rem; }
+  .free-go { padding-block: 9px; }
+  .price { padding: 16px 18px; gap: 6px; }
+  .price .amount { font-size: 1.9rem; }
+  .price ul { font-size: .93rem; margin: 0 0 4px; }
+  .price li { margin: 1px 0; line-height: 1.4; }
+  .price-grid.plans { gap: 16px; row-gap: 16px; }
+}
 </style>
 
   <header class="site">
@@ -2958,7 +2988,11 @@ window.SITE = {
 // Special Thanks page: students whose accepted suggestions improved a question or a solution.
 // Add one line per accepted suggestion, newest first, e.g.
 //   { name: "Ananya Sharma", from: "Rohtak", what: "Found a duplicate option in CSIR NET Dec 2016 (heat equation).", date: "December 2026" },
-window.SITE.contributors = [];
+window.SITE.contributors = [
+  { name: "Jyotika Dudeja",
+    what: "For careful reading that helped us improve our questions and solutions.",
+    photo: "data:image/jpeg;base64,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" }
+];
 
 // Formula of the day: named theorems and formulas used again and again in the solutions.
 // One is shown each day, in a fixed order that mixes the subjects.
@@ -4465,7 +4499,9 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         "Every student whose report leads to a correction is listed here by name, with the question they helped improve.</p>") +
       (list.length
         ? '<div class="thanks-list">' + list.map(function (c) {
-            return '<div class="thanks-card"><span class="thanks-sym">' + tile("thanks") + '</span><div><b>' + esc(c.name) + "</b>" +
+            return '<div class="thanks-card">' + (c.photo && /^data:image\/(jpeg|png|webp);base64,/.test(c.photo)
+              ? '<img class="thanks-photo" src="' + c.photo + '" alt="' + esc(c.name) + '" width="72" height="72" loading="lazy">'
+              : '<span class="thanks-sym">' + tile("thanks") + "</span>") + '<div><b>' + esc(c.name) + "</b>" +
               (c.from ? ' <span class="muted">' + esc(c.from) + "</span>" : "") +
               "<p>" + rich(c.what) + "</p>" + (c.date ? '<small class="muted">' + esc(c.date) + "</small>" : "") + "</div></div>";
           }).join("") + "</div>"
@@ -6390,22 +6426,14 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         '<select id="adm-plan">' + PLANS.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + " (&#8377;" + esc(x.price) + ")</option>"; }).join("") + "</select>" +
         '<button class="btn btn-primary" id="adm-go" type="button">Give plan</button></div><p class="code-msg" id="adm-msg" role="status"></p>' +
         '<h4>Payments waiting</h4><p class="hint">Check each UPI reference in your bank or UPI app, then tap Approve.</p><ul class="recent pay-wait" id="adm-pay"><li>Loading…</li></ul>' +
-        '<h4>Payment alerts</h4><p class="hint">Each new payment is emailed to this address (through FormSubmit). The first time, FormSubmit sends you an <b>Activate</b> email: open it and click Activate.</p>' +
-        '<div class="code-row"><input id="adm-alert" type="email" placeholder="Your email for payment alerts" autocomplete="email">' +
-        '<button class="btn btn-ghost" id="adm-alert-go" type="button">Save</button></div><p class="code-msg" id="adm-alert-msg" role="status"></p>' +
-        '<p class="hint"><b>Telegram alert</b> (free, instant). Once: in Telegram open <b>@BotFather</b>, send <i>/newbot</i>, give any name, and copy the ' +
+        '<h4>Payment alerts</h4>' +
+        '<p class="hint">Each new payment comes to you on <b>Telegram</b> (free, instant). Once: in Telegram open <b>@BotFather</b>, send <i>/newbot</i>, give any name, and copy the ' +
         '<b>token</b> it gives. Open your new bot and send it <i>/start</i>. Then paste the token here and tap <b>Find my chat</b>.</p>' +
         '<div class="code-row wa-row"><input id="adm-tg" type="text" placeholder="Bot token, e.g. 123456789:ABC..." autocomplete="off">' +
         '<input id="adm-tg-chat" type="text" inputmode="numeric" placeholder="Chat ID" autocomplete="off"></div>' +
         '<div class="code-row"><button class="btn btn-ghost" id="adm-tg-find" type="button">Find my chat</button><button class="btn btn-ghost" id="adm-tg-go" type="button">Save</button>' +
         '<button class="btn btn-ghost" id="adm-tg-test" type="button">Send a test</button></div>' +
         '<p class="code-msg" id="adm-tg-msg" role="status"></p>' +
-        '<p class="hint"><b>WhatsApp alert</b> (free, through CallMeBot, to your own number only). Once: save the CallMeBot number in your phone, send it the message ' +
-        '<i>I allow callmebot to send me messages</i>, and it replies with your <b>API key</b>. The CallMeBot number and the exact message are on callmebot.com (WhatsApp page).</p>' +
-        '<div class="code-row wa-row"><input id="adm-wa" type="tel" placeholder="Your WhatsApp number, e.g. +919999226964" autocomplete="tel">' +
-        '<input id="adm-wa-key" type="text" inputmode="numeric" placeholder="API key" autocomplete="off"></div>' +
-        '<div class="code-row"><button class="btn btn-ghost" id="adm-wa-go" type="button">Save</button><button class="btn btn-ghost" id="adm-wa-test" type="button">Send a test</button></div>' +
-        '<p class="code-msg" id="adm-wa-msg" role="status"></p>' +
         '<h4>Latest students</h4><ul class="recent" id="adm-recent"><li>Loading…</li></ul></div>' : "") +
       "</div></div></main>";
     var so = document.getElementById("sign-out");
@@ -6457,17 +6485,13 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       }).catch(function () { ul.innerHTML = "<li>Could not load the payments.</li>"; });
     })();
     (function alerts() {
-      var box = document.getElementById("adm-alert"), btn = document.getElementById("adm-alert-go"), am = document.getElementById("adm-alert-msg");
-      if (!box) return;
+      if (!document.getElementById("adm-tg")) return;
       var ref = FB.db.collection("settings").doc("alerts");
-      var wa = document.getElementById("adm-wa"), wk = document.getElementById("adm-wa-key"), wm = document.getElementById("adm-wa-msg");
       var tg = document.getElementById("adm-tg"), tc = document.getElementById("adm-tg-chat"), tm = document.getElementById("adm-tg-msg");
       ref.get().then(function (snap) {
         if (!snap.exists) return;
-        var d = snap.data(); box.value = d.formsubmit || ""; wa.value = d.wa || ""; wk.value = d.wakey || "";
-        tg.value = d.tg || ""; tc.value = d.tgchat || "";
+        var d = snap.data(); tg.value = d.tg || ""; tc.value = d.tgchat || "";
       }).catch(function () {});
-      var waSay = function (t, bad) { wm.textContent = t; wm.className = "code-msg " + (bad ? "bad" : "good"); };
       var tgSay = function (t, bad) { tm.textContent = t; tm.className = "code-msg " + (bad ? "bad" : "good"); };
       var tgRead = function () {
         var t = String(tg.value || "").trim(), c = String(tc.value || "").trim();
@@ -6491,38 +6515,13 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       document.getElementById("adm-tg-go").onclick = function () {
         var v = tgRead(); if (!v) return;
         ref.set({ tg: v.tg, tgchat: v.tgchat, at: Date.now() }, { merge: true }).then(function () {
-          tgSay(v.tg ? "Saved. New payments will also come on Telegram." : "Telegram alerts are off.");
+          tgSay(v.tg ? "Saved. New payments will come on Telegram." : "Telegram alerts are off.");
         }).catch(function () { tgSay("Could not save.", true); });
       };
       document.getElementById("adm-tg-test").onclick = function () {
         var v = tgRead(); if (!v || !v.tg) return tgSay("Paste the token and find your chat first.", true);
         sendTelegram(v.tg, v.tgchat, SITE.name + ": test alert. Telegram payment alerts work.");
         tgSay("Test sent. It should reach your Telegram in a few seconds.");
-      };
-      var waRead = function () {
-        var n = String(wa.value || "").replace(/[^\d+]/g, ""), k = String(wk.value || "").trim();
-        if (n && !/^\+?\d{10,15}$/.test(n)) { waSay("Type the number with the country code, e.g. +919999226964.", true); return null; }
-        if (n && !/^[A-Za-z0-9]{4,16}$/.test(k)) { waSay("Type the API key that CallMeBot sent you.", true); return null; }
-        if (n && n.charAt(0) !== "+") n = "+" + n;
-        return { wa: n, wakey: n ? k : "" };
-      };
-      document.getElementById("adm-wa-go").onclick = function () {
-        var v = waRead(); if (!v) return;
-        ref.set({ wa: v.wa, wakey: v.wakey, at: Date.now() }, { merge: true }).then(function () {
-          waSay(v.wa ? "Saved. New payments will also come on WhatsApp." : "WhatsApp alerts are off.");
-        }).catch(function () { waSay("Could not save.", true); });
-      };
-      document.getElementById("adm-wa-test").onclick = function () {
-        var v = waRead(); if (!v || !v.wa) return waSay("Type your number and API key first.", true);
-        sendWhatsApp(v.wa, v.wakey, SITE.name + ": test alert. WhatsApp payment alerts work.");
-        waSay("Test sent. It should reach your WhatsApp within a minute. If not, check the number and the key.");
-      };
-      btn.onclick = function () {
-        var v = String(box.value || "").trim();
-        if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) && !/^[a-f0-9]{20,}$/i.test(v)) { am.textContent = "Type an email address (or FormSubmit's private code)."; am.className = "code-msg bad"; return; }
-        ref.set({ formsubmit: v, at: Date.now() }, { merge: true }).then(function () {
-          am.textContent = v ? "Saved. New payments will be emailed there." : "Email alerts are off."; am.className = "code-msg good";
-        }).catch(function () { am.textContent = "Could not save."; am.className = "code-msg bad"; });
       };
     })();
     users.orderBy("lastSignIn", "desc").limit(12).get().then(function (q) {
@@ -6807,12 +6806,6 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
     fetch("https://api.telegram.org/bot" + token + "/sendMessage?chat_id=" + encodeURIComponent(chat) + "&text=" + encodeURIComponent(text) +
       "&disable_web_page_preview=true", { mode: "no-cors" }).catch(function () {});
   }
-  function sendWhatsApp(phone, key, text) {
-    if (typeof fetch !== "function") return;
-    // CallMeBot answers without CORS headers, so the request is sent as "no-cors" (the reply is not read).
-    fetch("https://api.callmebot.com/whatsapp.php?phone=" + encodeURIComponent(phone) + "&text=" + encodeURIComponent(text) +
-      "&apikey=" + encodeURIComponent(key), { mode: "no-cors" }).catch(function () {});
-  }
   function alertOwner(rec, plan) {
     if (typeof fetch !== "function") return;
     FB.db.collection("settings").doc("alerts").get().then(function (snap) {
@@ -6820,21 +6813,6 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       var note = "\u20b9" + rec.rupees + " payment on " + SITE.name + "\nStudent ID: " + rec.sid + "\nPlan: " + plan.label + "\nUPI ref: " + rec.utr +
         "\nTime: " + new Date(rec.at).toLocaleString("en-IN") + "\nCheck your bank, then Approve: " + (((SITE.online && SITE.online.siteUrl) || "") + "/#/account");
       if (d.tg && d.tgchat) sendTelegram(d.tg, d.tgchat, note);
-      if (d.wa && d.wakey) sendWhatsApp(d.wa, d.wakey, "\u20b9" + rec.rupees + " payment on " + SITE.name + "\nStudent ID: " + rec.sid +
-        "\nPlan: " + plan.label + "\nUPI ref: " + rec.utr + "\nTime: " + new Date(rec.at).toLocaleString("en-IN") +
-        "\nCheck your bank, then Approve: " + (((SITE.online && SITE.online.siteUrl) || "") + "/#/account"));
-      var to = String(d.formsubmit || "");
-      if (!to) return;
-      return fetch("https://formsubmit.co/ajax/" + encodeURIComponent(to), {
-        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          _subject: SITE.name + " payment: " + rec.sid + " \u00b7 \u20b9" + rec.rupees + " \u00b7 " + plan.label,
-          _template: "table", _captcha: "false",
-          "Student ID": rec.sid, "Email (if saved)": rec.email || "-", Plan: plan.label, Amount: "\u20b9" + rec.rupees,
-          "UPI reference": rec.utr, Time: new Date(rec.at).toLocaleString("en-IN"),
-          "To approve": ((SITE.online && SITE.online.siteUrl) || "") + "/#/account (as owner: Payments waiting)"
-        })
-      });
     }).catch(function () { /* the payment is saved; the owner also sees it under Payments waiting */ });
   }
 
@@ -7314,8 +7292,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
     if (!list.length) return "";
     var n = list.reduce(function (a, b) { return a + b.total; }, 0);
     return '<section class="home-section rr-sec" aria-label="Read and Revise"><div class="rr-panel">' +
-      '<h2>Read &amp; Revise</h2><p class="rr-sub">Revise faster before the exam. Read every previous-year question with its answer and full solution, ' +
-      "subject by subject, like a book: no timer, no marks. Then go over the theorems and key results that these questions use. " +
+      '<h2>Read &amp; Revise</h2><p class="rr-sub">Every previous-year question with its answer and full solution, subject by subject, like a book: no timer, no marks. ' +
       "The first " + READ_FREE + " questions of every subject are free.</p>" +
       '<div class="rr-tiles rr-one">' +
       '<a class="rr-tile2" href="#/read">' + tile("book", "rr-tile") + "<b>PYQ Library</b><small>" + n.toLocaleString("en-IN") +
