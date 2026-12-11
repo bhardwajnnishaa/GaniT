@@ -2383,6 +2383,15 @@ footer.site .legal-links .thanks-pill { display: inline-flex; vertical-align: mi
 footer.site .legal-links .thanks-pill { padding: 2px 10px 2px 3px; font-size: .82rem; gap: 5px; }
 footer.site .legal-links .thanks-pill .ic-tile { width: 22px; height: 22px; border-radius: 6px; }
 footer.site .legal-links .thanks-pill .ic-tile svg.ico { width: 14px; height: 14px; }
+
+/* PYQ Library: the scroller that stays at the top of the page */
+.rr-jump { position: sticky; top: 0; z-index: 30; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "lab range num" "at at at";
+  align-items: center; gap: 4px 10px; margin: 0 -4px 12px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: var(--shadow); }
+.rr-jump label { grid-area: lab; font-size: .82rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.rr-jump input[type=range] { grid-area: range; width: 100%; accent-color: var(--band-2); min-width: 0; }
+.rr-jump input[type=number] { grid-area: num; width: 64px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: .9rem; text-align: center; }
+.rr-jump small { grid-area: at; color: var(--muted); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 
   <header class="site">
@@ -7087,7 +7096,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
 
   // One question of a solved book, as a page of the book.
   function bookItem(x, n) {
-    var html = '<article class="rr-q"><div class="rr-src"><b>' + n + ".</b> " + esc(x.source || "") + "</div><div class=\"rr-text\">" + x.q + "</div>";
+    var html = '<article class="rr-q" id="rq-' + n + '" data-src="' + esc(x.source || "") + '"><div class="rr-src"><b>' + n + ".</b> " + esc(x.source || "") + "</div><div class=\"rr-text\">" + x.q + "</div>";
     var right = Array.isArray(x.answer) ? x.answer : [x.answer];
     if (x.options && x.options.length) {
       html += '<ol class="rr-opts">' + x.options.map(function (o, i) {
@@ -7159,9 +7168,60 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     app.innerHTML = '<main class="exam-hued rr-reader" style="--hue:' + esc(e.hue) + '"><div class="wrap"><a class="back" href="#/read/' + esc(examId) + '">&larr; ' +
       esc(e.short || e.name) + " &middot; PYQ Library</a>" +
       '<div class="page-head"><h1>' + esc(s.name) + "</h1><p>" + s.total + " questions, in exam order &middot; " + esc(e.short || e.name) + "</p></div>" +
+      '<div class="rr-jump" id="rr-jump"><label for="rr-range">Go to question</label>' +
+      '<input type="range" id="rr-range" min="1" max="1" value="1" aria-label="Question number">' +
+      '<input type="number" id="rr-num" min="1" value="1" inputmode="numeric" aria-label="Type a question number"><small id="rr-at"></small></div>' +
       '<div id="rr-box"></div><div id="rr-tail"></div><p class="rr-end"><a href="#/read/' + esc(examId) + '">&larr; All subjects</a></p></div></main>';
     var box = document.getElementById("rr-box"), tail = document.getElementById("rr-tail");
+    wireJump(box);
     drawInParts(box, s.free, bookItem, 1, function () { restOf(s, box, tail, bookItem, s.free.length + 1); });
+  }
+
+  // The scroller of a PYQ Library page: drag or type a question number to go straight to it;
+  // it follows the reading position, and grows as more questions load.
+  function wireJump(box) {
+    var range = document.getElementById("rr-range"), num = document.getElementById("rr-num"), at = document.getElementById("rr-at");
+    if (!range) return;
+    var here = location.hash, items = [];
+    var refresh = function () {
+      items = box.querySelectorAll(".rr-q");
+      var n = Math.max(1, items.length);
+      range.max = n; num.max = n;
+    };
+    var label = function (k) {
+      var el = items[k - 1];
+      at.textContent = "of " + items.length + (el ? " \u00b7 " + el.getAttribute("data-src") : "");
+    };
+    var go = function (k) {
+      k = Math.min(Math.max(1, k | 0), items.length);
+      var el = items[k - 1]; if (!el) return;
+      var bar = document.getElementById("rr-jump");
+      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 8);
+      range.value = k; num.value = k; label(k);
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    };
+    var dragging = false;
+    range.addEventListener("pointerdown", function () { dragging = true; });
+    window.addEventListener("pointerup", function () { dragging = false; });
+    range.oninput = function () { num.value = range.value; label(+range.value); };
+    range.onchange = function () { go(+range.value); };
+    num.onchange = function () { go(+num.value); };
+    num.onkeydown = function (ev) { if (ev.key === "Enter") go(+num.value); };
+    new MutationObserver(function () { refresh(); label(+range.value || 1); }).observe(box, { childList: true });
+    var tick = null;
+    var onScroll = function () {
+      if (location.hash !== here) { window.removeEventListener("scroll", onScroll); return; }
+      if (tick) return;
+      tick = setTimeout(function () {
+        tick = null;
+        if (dragging || document.activeElement === num) return;
+        var bar = document.getElementById("rr-jump"), top = (bar ? bar.getBoundingClientRect().bottom : 0) + 10, k = 1;
+        for (var i = 0; i < items.length; i++) { if (items[i].getBoundingClientRect().top <= top) k = i + 1; else break; }
+        range.value = k; num.value = k; label(k);
+      }, 120);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    refresh(); label(1);
   }
 
   // #/revise/<exam>: the master revision sheet, all subjects in one page.
