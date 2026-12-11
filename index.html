@@ -2350,6 +2350,18 @@ html.in-test .home-fab { bottom: 86px; }
 .cs-stmt { font-size: .95rem; overflow-x: auto; overflow-y: hidden; }
 .cs-uses { margin-top: 6px; font-size: .78rem; color: var(--muted); }
 .cs-uses b { color: var(--accent); }
+
+/* Payment: two clear steps */
+.pay-step { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 16px 0 8px; }
+.pay-step span:first-child { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--band-2); color: #f6cf6a; font-size: .85rem; }
+.pay-or { margin: 8px 0 6px; color: var(--muted); font-size: .9rem; text-align: center; }
+.pay-app { display: block; width: 100%; text-align: center; }
+.manual-pay .upi-id { text-align: center; }
+.utr-row { display: flex; gap: 8px; }
+.utr-row input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 1rem; letter-spacing: .04em; }
+.pay-wait li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pay-act { display: block; margin-top: 6px; }
+#adm-alert { text-transform: none; letter-spacing: normal; }
 </style>
 
   <header class="site">
@@ -3768,7 +3780,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     return "upi://pay?pa=" + String(ACCESS.upiId).replace(/[^0-9A-Za-z.@_-]/g, "") +
       "&pn=" + encodeURIComponent(ACCESS.payeeName || SITE.name) +
       "&am=" + encodeURIComponent(plan.price) + "&cu=INR" +
-      "&tn=" + encodeURIComponent(SITE.name + " " + plan.label + " access");
+      "&tn=" + encodeURIComponent(SITE.name + " " + plan.label + (ACCT && ACCT.sid ? " " + ACCT.sid : ""));
   }
 
   function viewUnlock(arg) {
@@ -6104,10 +6116,14 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
           '<p class="hint">Already have an account? <a href="#/signin/account">Sign in</a>.</p></div>'
         : '<p class="hint">Your plan is linked to this account. It works on up to two devices at once, for example your phone and your laptop. Signing in on a third device signs out the one that signed in earliest.</p>') +
       (ACCT.admin ? '<div class="admin-box"><h3>Owner: give a plan</h3>' +
-        "<p class=\"hint\">Type the student's <b>Student ID</b> or email (both are in their WhatsApp message), choose the plan and tap Give plan. Their tests open at once.</p>" +
+        "<p class=\"hint\">Students who paid appear under <b>Payments waiting</b> below. To give a plan by hand, type the student's <b>Student ID</b> or email, choose the plan and tap Give plan. Their tests open at once.</p>" +
         '<div class="code-row"><input id="adm-email" type="text" placeholder="Student ID or email" autocomplete="off" autocapitalize="characters">' +
         '<select id="adm-plan">' + PLANS.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + " (&#8377;" + esc(x.price) + ")</option>"; }).join("") + "</select>" +
         '<button class="btn btn-primary" id="adm-go" type="button">Give plan</button></div><p class="code-msg" id="adm-msg" role="status"></p>' +
+        '<h4>Payments waiting</h4><p class="hint">Check each UPI reference in your bank or UPI app, then tap Approve.</p><ul class="recent pay-wait" id="adm-pay"><li>Loading…</li></ul>' +
+        '<h4>Payment alerts</h4><p class="hint">Each new payment is emailed to this address (through FormSubmit). The first time, FormSubmit sends you an <b>Activate</b> email: open it and click Activate.</p>' +
+        '<div class="code-row"><input id="adm-alert" type="email" placeholder="Your email for payment alerts" autocomplete="email">' +
+        '<button class="btn btn-ghost" id="adm-alert-go" type="button">Save</button></div><p class="code-msg" id="adm-alert-msg" role="status"></p>' +
         '<h4>Latest students</h4><ul class="recent" id="adm-recent"><li>Loading…</li></ul></div>' : "") +
       "</div></div></main>";
     var so = document.getElementById("sign-out");
@@ -6118,6 +6134,58 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     if (ACCT.anon) wireSave();
     if (!ACCT.admin) return;
     var users = FB.db.collection("users");
+    // Give a plan to one account (used by Approve).
+    function grant(ref, plan) {
+      return ref.get().then(function (snap) {
+        var cur = (snap.data() || {}).kinds || {}, now2 = Date.now(), kinds = {};
+        KINDS.forEach(function (k) { if (cur[k]) kinds[k] = cur[k]; });
+        plan.kinds.forEach(function (k) { kinds[k] = addMonths(Math.max(now2, cur[k] || 0), plan.months); });
+        return ref.update({ kinds: kinds, lastGrant: { plan: plan.id, rupees: plan.price, at: now2, by: ACCT.email } }).then(function () {
+          return ref.collection("grants").add({ plan: plan.id, rupees: plan.price, at: now2, by: ACCT.email });
+        }).then(function () { return Math.max.apply(null, plan.kinds.map(function (k) { return kinds[k]; })); });
+      });
+    }
+    (function payments() {
+      var ul = document.getElementById("adm-pay"); if (!ul) return;
+      FB.db.collection("payments").where("status", "==", "pending").get().then(function (q) {
+        var list = q.docs.sort(function (a, b) { return b.data().at - a.data().at; });
+        ul.innerHTML = list.map(function (d) {
+          var x = d.data(), pl = planById(x.plan);
+          return '<li data-id="' + esc(d.id) + '"><b>' + esc(x.sid) + "</b> &middot; " + esc(pl ? pl.label : x.plan) + " &middot; &#8377;" + esc(x.rupees) +
+            "<br><small>UPI ref. <b>" + esc(x.utr) + "</b> &middot; " + esc(new Date(x.at).toLocaleString("en-IN")) + (x.email ? " &middot; " + esc(x.email) : "") + "</small>" +
+            '<span class="pay-act"><button class="btn btn-mark btn-sm" data-ok type="button">Approve</button> <button class="btn btn-ghost btn-sm" data-no type="button">Reject</button></span></li>';
+        }).join("") || "<li>No payments waiting.</li>";
+        Array.prototype.forEach.call(ul.querySelectorAll("li[data-id]"), function (li) {
+          var d = list.filter(function (x) { return x.id === li.getAttribute("data-id"); })[0], x = d.data();
+          li.querySelector("[data-ok]").onclick = function () {
+            var pl = planById(x.plan); if (!pl) return;
+            li.querySelector(".pay-act").textContent = "Working…";
+            grant(users.doc(x.uid), pl).then(function (until) {
+              return d.ref.update({ status: "approved", doneAt: Date.now(), by: ACCT.email }).then(function () {
+                li.innerHTML = "<b>" + esc(x.sid) + "</b>: " + esc(pl.label) + ' plan given. <span class="ok-note">Open until ' + fmtDate(until) + "</span>";
+              });
+            }).catch(function () { li.querySelector(".pay-act").textContent = "Could not approve. Try again."; });
+          };
+          li.querySelector("[data-no]").onclick = function () {
+            if (!confirm("Reject the payment of " + x.sid + " (UPI ref. " + x.utr + ")?")) return;
+            d.ref.update({ status: "rejected", doneAt: Date.now(), by: ACCT.email }).then(function () { li.innerHTML = "<b>" + esc(x.sid) + "</b>: rejected."; });
+          };
+        });
+      }).catch(function () { ul.innerHTML = "<li>Could not load the payments.</li>"; });
+    })();
+    (function alerts() {
+      var box = document.getElementById("adm-alert"), btn = document.getElementById("adm-alert-go"), am = document.getElementById("adm-alert-msg");
+      if (!box) return;
+      var ref = FB.db.collection("settings").doc("alerts");
+      ref.get().then(function (snap) { if (snap.exists) box.value = snap.data().formsubmit || ""; }).catch(function () {});
+      btn.onclick = function () {
+        var v = String(box.value || "").trim();
+        if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) && !/^[a-f0-9]{20,}$/i.test(v)) { am.textContent = "Type an email address (or FormSubmit's private code)."; am.className = "code-msg bad"; return; }
+        ref.set({ formsubmit: v, at: Date.now() }).then(function () {
+          am.textContent = v ? "Saved. New payments will be emailed there." : "Email alerts are off."; am.className = "code-msg good";
+        }).catch(function () { am.textContent = "Could not save."; am.className = "code-msg bad"; });
+      };
+    })();
     users.orderBy("lastSignIn", "desc").limit(12).get().then(function (q) {
       var ul = document.getElementById("adm-recent"); if (!ul) return;
       ul.innerHTML = q.docs.map(function (d) {
@@ -6241,13 +6309,19 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     };
     var manualBox = function (x) {
       return '<div class="manual-pay">' +
+        '<h3 class="pay-step"><span>1</span> Pay <span class="js-amt">&#8377;' + esc(x.price) + "</span> by UPI</h3>" +
         (ACCESS.upiId ? '<div class="qr" id="qr" aria-label="UPI QR code"></div>' +
-          '<p class="upi-id"><span>UPI ID</span> <b>' + esc(ACCESS.upiId) + "</b></p>" : "") +
-        '<ol class="steps"><li><b>Pay <span class="js-amt">&#8377;' + esc(x.price) + "</span></b> by UPI (scan the code or use the UPI ID).</li>" +
-        '<li><b>Send the screenshot</b> on WhatsApp. Your Student ID <b class=\"sid-inline\">' + esc(ACCT.sid) + "</b> is filled in for you.<br>" +
-        '<a class="btn btn-wa btn-sm" id="wa-pay" href="' + manualWa(x) + '" target="_blank" rel="noopener">' + WA_ICON + "<span>Send on WhatsApp</span></a></li>" +
-        "<li><b>Your tests open</b> on " + who + " as soon as we confirm, usually within a few hours. Keep this page open or come back later: it updates by itself.</li></ol>" +
-        (ACCT.anon ? '<p class="hint">No sign-in needed. Want the app or a second device too? After your plan opens, <a href="#/account">save it to Google or email</a>.</p>' : "") +
+          '<p class="pay-or">Scan with any UPI app, or</p>' +
+          '<a class="btn btn-mark pay-app" id="upi-app" href="' + upiLink(x) + '">Pay with a UPI app on this phone</a>' +
+          '<p class="upi-id"><span>or pay to UPI ID</span> <b>' + esc(ACCESS.upiId) + '</b> <button type="button" class="linkish" id="upi-copy">Copy</button></p>' : "") +
+        '<h3 class="pay-step"><span>2</span> Type the UPI reference number</h3>' +
+        '<p class="hint">After paying, your UPI app shows a <b>12-digit UPI reference number</b> (also called UTR or UPI Ref No.).</p>' +
+        '<div class="utr-row"><input id="utr" type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="12-digit UPI reference number">' +
+        '<button class="btn btn-mark" id="utr-go" type="button">Submit</button></div>' +
+        '<p class="code-msg" id="utr-msg" role="status"></p>' +
+        '<p class="hint">Your Student ID <b class="sid-inline">' + esc(ACCT.sid) + "</b> is sent with it. Your tests open on " + who +
+        " as soon as we confirm the payment, usually within a few hours. No WhatsApp or screenshot needed.</p>" +
+        (ACCT.anon ? '<p class="hint">Want the app or a second device too? After your plan opens, <a href="#/account">save it to Google or email</a>.</p>' : "") +
         '<p class="hint legal-hint">By paying you agree to the <a href="#/terms">Terms of Use and Privacy Policy</a>. Plans are for one student; screenshots and sharing of paid tests are not allowed.</p>' +
         "</div>";
     };
@@ -6279,7 +6353,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
         Array.prototype.forEach.call(app.querySelectorAll(".js-amt"), function (el) { el.innerHTML = "&#8377;" + esc(plan.price); });
         Array.prototype.forEach.call(app.querySelectorAll(".js-opens"), function (el) { el.innerHTML = opensLine(plan); });
         var a = app.querySelector("a.pay-btn"); if (a) a.href = "#/signin/unlock%2F" + plan.id;
-        var wa = document.getElementById("wa-pay"); if (wa) wa.href = manualWa(plan);
+        var ua = document.getElementById("upi-app"); if (ua) ua.href = upiLink(plan);
         drawManualQR();
       };
     });
@@ -6293,6 +6367,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       } catch (err) { /* the UPI ID is shown as text */ }
     }
     drawManualQR();
+    wireManualPay(function () { return plan; });
     var payBtn = document.getElementById("pay-btn");
     var msg = document.getElementById("pay-msg");
     function say(t, bad) { msg.textContent = t; msg.className = "code-msg " + (bad ? "bad" : "good"); }
@@ -6320,6 +6395,53 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
         rzp.open();
       }).catch(function (e) { payBtn.disabled = false; say(String((e && e.message) || "Payment could not start. Please try again.").replace(/\s*\[\d+\]$/, ""), true); });
     };
+  }
+
+  // A student's payment: saved for the owner to approve (the database rules check every field),
+  // and emailed to the owner through FormSubmit, at the address the owner set under Payment alerts.
+  // The money itself is checked by the owner in the bank or UPI app before approving.
+  function wireManualPay(getPlan) {
+    var go = document.getElementById("utr-go");
+    if (!go) return;
+    var input = document.getElementById("utr"), m = document.getElementById("utr-msg");
+    var say = function (t, bad) { m.innerHTML = t; m.className = "code-msg " + (bad ? "bad" : "good"); };
+    var copy = document.getElementById("upi-copy");
+    if (copy) copy.onclick = function () {
+      try { navigator.clipboard.writeText(ACCESS.upiId).then(function () { copy.textContent = "Copied"; }); } catch (e) { /* shown as text */ }
+    };
+    FB.db.collection("payments").where("uid", "==", ACCT.user.uid).get().then(function (q) {
+      var last = q.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return b.at - a.at; })[0];
+      if (last && last.status === "pending") say("We have your payment (UPI ref. " + esc(last.utr) + ", " + fmtDate(last.at) + "). Your tests open as soon as we confirm it.");
+    }).catch(function () {});
+    go.onclick = function () {
+      var utr = String(input.value || "").replace(/\D/g, "");
+      if (utr.length !== 12) return say("Please type the 12-digit UPI reference number from your UPI app.", true);
+      var plan = getPlan();
+      go.disabled = true; say("Sending&hellip;");
+      var rec = { uid: ACCT.user.uid, sid: ACCT.sid || "", email: ACCT.email || "", plan: plan.id, rupees: plan.price, utr: utr, at: Date.now(), status: "pending" };
+      FB.db.collection("payments").add(rec).then(function () {
+        alertOwner(rec, plan);
+        input.value = "";
+        say("Thank you! We have your payment details. Your tests open as soon as we confirm the payment, usually within a few hours. This page updates by itself.");
+      }).catch(function () { go.disabled = false; say("Could not send. Please check your internet and try again.", true); });
+    };
+  }
+  function alertOwner(rec, plan) {
+    if (typeof fetch !== "function") return;
+    FB.db.collection("settings").doc("alerts").get().then(function (snap) {
+      var to = snap.exists ? String(snap.data().formsubmit || "") : "";
+      if (!to) return;
+      return fetch("https://formsubmit.co/ajax/" + encodeURIComponent(to), {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          _subject: SITE.name + " payment: " + rec.sid + " \u00b7 \u20b9" + rec.rupees + " \u00b7 " + plan.label,
+          _template: "table", _captcha: "false",
+          "Student ID": rec.sid, "Email (if saved)": rec.email || "-", Plan: plan.label, Amount: "\u20b9" + rec.rupees,
+          "UPI reference": rec.utr, Time: new Date(rec.at).toLocaleString("en-IN"),
+          "To approve": ((SITE.online && SITE.online.siteUrl) || "") + "/#/account (as owner: Payments waiting)"
+        })
+      });
+    }).catch(function () { /* the payment is saved; the owner also sees it under Payments waiting */ });
   }
 
   function notice(msg) {
