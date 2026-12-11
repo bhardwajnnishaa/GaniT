@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
+<script>window.BUILD_V = "itisiddham-2a77fedf75";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2514,6 +2515,20 @@ html.on-result .notice { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); 
 .sol::after { content: ""; position: absolute; top: 6px; left: 0; width: 12px; height: 12px; border-radius: 50%;
   background: #c49b4f; box-shadow: 0 0 0 3px rgba(196, 155, 79, .2); }
 .exit-bar .eb-back svg.ico { stroke: #b3263e; }
+
+/* ---------- Dark mode: warm dark (deep brown-black with soft gold), owner's choice ---------- */
+:root[data-theme="dark"] {
+  --paper: #14110d; --grid: rgba(255, 230, 190, .03); --surface: #1e1a15; --surface-2: #28231c;
+  --ink: #f1ebe0; --muted: #c2b8a6; --line: #3a3328;
+  --accent: #e6c47c; --accent-2: #e6c47c; --accent-soft: #2e2719; --on-accent: #14110d;
+  --band-1: #1a1610; --band-2: #231e16; --band-3: #30291e; --hdr-bg: #1a1610; --hdr-ink: #f1ebe0;
+  --logo-navy: #f1ebe0; --logo-gold: #e6c47c;
+}
+html[data-theme="dark"] header.site { background: linear-gradient(135deg, #1a1610, #2c251b) !important; }
+html[data-theme="dark"] header.site svg.logo-mark { background: linear-gradient(160deg, #2c251b, #1a1610); }
+[data-theme="dark"] .exit-bar { background: rgba(20, 17, 13, .92); }
+[data-theme="dark"] .prog-card, [data-theme="dark"] .manual-pay { background: #1e1a15; border-color: #3a3328; }
+[data-theme="dark"] .home-fab { background: #2c251b; border-color: #e6c47c; color: #e6c47c; }
 </style>
 
   <header class="site">
@@ -5775,10 +5790,16 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
   }
 
   // Light/dark switch. The choice is remembered; by default the system setting applies.
+  // The phone's own status and navigation bars follow the theme.
+  function themeBar() {
+    var m = typeof document.querySelector === "function" && document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute("content", document.documentElement.getAttribute("data-theme") === "dark" ? "#1a1610" : "#1c2c59");
+  }
   function setupTheme() {
     var root = document.documentElement;
     var saved = store("ts_theme");
     if (saved) root.setAttribute("data-theme", saved);
+    themeBar();
     var btn = document.getElementById("theme");
     if (!btn) return;
     btn.onclick = function () {
@@ -5787,7 +5808,9 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       var next = dark ? "light" : "dark";
       root.setAttribute("data-theme", next);
       store("ts_theme", next);
+      themeBar();
     };
+    themeBar();
   }
 
   // ---------- content protection ----------
@@ -7603,23 +7626,30 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
   // days, so the page checks for a newer version whenever the student comes back to it, and
   // reloads quietly. Never during a test or a payment: then it waits for the next return.
   function autoUpdate() {
-    if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
-    var seen = null, lastCheck = Date.now();
-    function version() {
-      return fetch("sw.js?check=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; })
-        .then(function (t) { var m = t.match(/var V = "([^"]+)"/); return m ? m[1] : null; });
-    }
-    version().then(function (v) { seen = v; }).catch(function () {});
-    document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState !== "visible" || !seen || Date.now() - lastCheck < 60000) return;
-      lastCheck = Date.now();
-      version().then(function (v) {
-        if (!v || v === seen) return;
-        if (/^#\/(test\/|unlock)/.test(location.hash) || document.querySelector(".razorpay-container")) return;
+    // Each build carries its version (window.BUILD_V), and sw.js on the server names the newest.
+    // If they differ, this page is old: it reloads quietly at the next safe moment (on opening,
+    // on coming back to the app, or every few minutes), never during a test or a payment.
+    if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol) || !window.BUILD_V) return;
+    var busy = false, last = 0;
+    function check(force) {
+      if (busy || (!force && Date.now() - last < 60000)) return;
+      busy = true; last = Date.now();
+      fetch("sw.js?check=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+        busy = false;
+        var m = t.match(/var V = "([^"]+)"/), v = m && m[1];
+        if (!v || v === window.BUILD_V) return;
+        if (/^#\/(test\/|unlock)/.test(location.hash) || document.querySelector(".razorpay-container")) { last = 0; return; }   // try again on leaving
+        var tried = null;
+        try { tried = sessionStorage.getItem("ts_upd"); sessionStorage.setItem("ts_upd", v); } catch (e) { /* no storage */ }
+        if (tried === v) return;   // reloaded once for this version already; do not loop
         if (navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); });
         location.reload();
-      }).catch(function () { /* offline: try again next time */ });
-    });
+      }).catch(function () { busy = false; /* offline: try again later */ });
+    }
+    setTimeout(function () { check(true); }, 2500);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(false); });
+    window.addEventListener("hashchange", function () { check(false); });
+    setInterval(function () { if (document.visibilityState === "visible") check(false); }, 5 * 60000);
   }
   autoUpdate();
 
