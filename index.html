@@ -2462,6 +2462,35 @@ footer.site .legal-links .thanks-pill .ic-tile svg.ico { width: 14px; height: 14
 .prog-card .subj-wrap { border-top: 1px solid var(--line, #e4e7ef); padding: 8px 0; }
 [data-theme="dark"] .prog-card { background: #1f2433; border-color: #343b50; }
 [data-theme="dark"] .chip-btn.ghost { color: #e8ecf5; border-color: #4a5168; }
+
+/* Header emblem in its original colours, as on the app icon: gold petals, white side petals, on navy */
+header.site .logo-mark g:first-of-type { stroke: #f6cf6a; }
+header.site .logo-mark g:nth-of-type(2) { stroke: #ffffff; }
+header.site .logo-mark rect { fill: #f6cf6a; }
+header.site svg.logo-mark { background: linear-gradient(160deg, #2a3f7a, #16234a); border-radius: 14px; padding: 5px 4px 3px;
+  box-shadow: 0 0 0 1.5px rgba(246, 207, 106, .75), 0 2px 6px rgba(0, 0, 0, .3); box-sizing: border-box; }
+
+/* Back and Home: two equal halves across the whole width */
+.exit-bar { gap: 10px; padding-left: 12px; padding-right: 12px; }
+.exit-bar a { flex: 1 1 0; max-width: none; }
+html.on-result main { padding-bottom: 120px; }
+
+/* Tables: larger text on phones, still inside the card */
+@media (max-width: 640px) {
+  table.scheme { font-size: .93rem; }
+  table.scheme th { font-size: .86rem; }
+  table.scheme th, table.scheme td { padding: 7px 4px; }
+  .inside-table { font-size: .92rem; }
+  .inside-table th, .inside-table td { padding: 7px 3px; }
+}
+@media (max-width: 400px) {
+  table.scheme { font-size: .86rem; }
+  table.scheme th { font-size: .8rem; }
+  table.scheme th, table.scheme td { padding: 6px 3px; }
+}
+html.on-result main { padding-bottom: 24px; }
+html.on-result #footer, html.on-result footer { padding-bottom: 96px; }
+@media (min-width: 401px) and (max-width: 640px) { table.scheme td:first-child { white-space: nowrap; } }
 </style>
 
   <header class="site">
@@ -4869,7 +4898,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         b.innerHTML = tile("star", on ? "on" : "off");
         b.setAttribute("aria-pressed", on);
         b.title = on ? "Saved. Tap to remove" : "Save this question";
-        if (onChange) onChange(b, on); else notice(on ? "Saved. Find it in My progress." : "Removed from saved questions.");
+        if (onChange) onChange(b, on); else notice(on ? "Saved. Find it in My progress, under Saved." : "Removed from saved questions.");
       };
     });
   }
@@ -5430,6 +5459,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         : '<a class="btn btn-ghost" href="#/instructions/' + esc(p.id) + '">Re-attempt</a>') + "</div>" +
       '<nav class="ra-links" aria-label="Where next">' +
       (nMiss ? '<a href="#/practise/' + esc(p.exam || p.subject) + '/mistakes">Practise mistakes (' + nMiss + ")</a>" : "") +
+      (countRefs("saved", p.exam || p.subject) ? '<a href="#/saved/' + esc(p.exam || p.subject) + '">' + tile("star", "on") + " Saved (" + countRefs("saved", p.exam || p.subject) + ")</a>" : "") +
       '<a href="#/progress">My progress</a>' +
       '<a href="' + listLink(p) + '">More tests</a></nav></div>' +
       "</div>" +
