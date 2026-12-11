@@ -2430,6 +2430,7 @@ footer.site .legal-links .thanks-pill .ic-tile svg.ico { width: 14px; height: 14
 .manual-pay .pay-app { white-space: normal; line-height: 1.3; box-sizing: border-box; max-width: 100%; }
 .wa-row input { text-transform: none; letter-spacing: normal; }
 .wa-row #adm-wa-key { max-width: 120px; }
+#adm-tg-chat { max-width: 140px; }
 </style>
 
   <header class="site">
@@ -6237,6 +6238,13 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
         '<h4>Payment alerts</h4><p class="hint">Each new payment is emailed to this address (through FormSubmit). The first time, FormSubmit sends you an <b>Activate</b> email: open it and click Activate.</p>' +
         '<div class="code-row"><input id="adm-alert" type="email" placeholder="Your email for payment alerts" autocomplete="email">' +
         '<button class="btn btn-ghost" id="adm-alert-go" type="button">Save</button></div><p class="code-msg" id="adm-alert-msg" role="status"></p>' +
+        '<p class="hint"><b>Telegram alert</b> (free, instant). Once: in Telegram open <b>@BotFather</b>, send <i>/newbot</i>, give any name, and copy the ' +
+        '<b>token</b> it gives. Open your new bot and send it <i>/start</i>. Then paste the token here and tap <b>Find my chat</b>.</p>' +
+        '<div class="code-row wa-row"><input id="adm-tg" type="text" placeholder="Bot token, e.g. 123456789:ABC..." autocomplete="off">' +
+        '<input id="adm-tg-chat" type="text" inputmode="numeric" placeholder="Chat ID" autocomplete="off"></div>' +
+        '<div class="code-row"><button class="btn btn-ghost" id="adm-tg-find" type="button">Find my chat</button><button class="btn btn-ghost" id="adm-tg-go" type="button">Save</button>' +
+        '<button class="btn btn-ghost" id="adm-tg-test" type="button">Send a test</button></div>' +
+        '<p class="code-msg" id="adm-tg-msg" role="status"></p>' +
         '<p class="hint"><b>WhatsApp alert</b> (free, through CallMeBot, to your own number only). Once: save the CallMeBot number in your phone, send it the message ' +
         '<i>I allow callmebot to send me messages</i>, and it replies with your <b>API key</b>. The CallMeBot number and the exact message are on callmebot.com (WhatsApp page).</p>' +
         '<div class="code-row wa-row"><input id="adm-wa" type="tel" placeholder="Your WhatsApp number, e.g. +919999226964" autocomplete="tel">' +
@@ -6298,11 +6306,44 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       if (!box) return;
       var ref = FB.db.collection("settings").doc("alerts");
       var wa = document.getElementById("adm-wa"), wk = document.getElementById("adm-wa-key"), wm = document.getElementById("adm-wa-msg");
+      var tg = document.getElementById("adm-tg"), tc = document.getElementById("adm-tg-chat"), tm = document.getElementById("adm-tg-msg");
       ref.get().then(function (snap) {
         if (!snap.exists) return;
         var d = snap.data(); box.value = d.formsubmit || ""; wa.value = d.wa || ""; wk.value = d.wakey || "";
+        tg.value = d.tg || ""; tc.value = d.tgchat || "";
       }).catch(function () {});
       var waSay = function (t, bad) { wm.textContent = t; wm.className = "code-msg " + (bad ? "bad" : "good"); };
+      var tgSay = function (t, bad) { tm.textContent = t; tm.className = "code-msg " + (bad ? "bad" : "good"); };
+      var tgRead = function () {
+        var t = String(tg.value || "").trim(), c = String(tc.value || "").trim();
+        if (t && !/^\d{5,12}:[A-Za-z0-9_-]{30,50}$/.test(t)) { tgSay("That does not look like a bot token. Copy it again from @BotFather.", true); return null; }
+        if (t && !/^-?\d{4,16}$/.test(c)) { tgSay("Tap Find my chat (after sending /start to your bot), or type the chat ID.", true); return null; }
+        return { tg: t, tgchat: t ? c : "" };
+      };
+      document.getElementById("adm-tg-find").onclick = function () {
+        var t = String(tg.value || "").trim();
+        if (!/^\d{5,12}:[A-Za-z0-9_-]{30,50}$/.test(t)) return tgSay("Paste the bot token first.", true);
+        tgSay("Looking for your chat…");
+        fetch("https://api.telegram.org/bot" + t + "/getUpdates").then(function (r) { return r.json(); }).then(function (j) {
+          var ups = (j && j.result) || [], chat = null;
+          for (var i = ups.length - 1; i >= 0 && !chat; i--) { var m = ups[i].message || ups[i].edited_message; if (m && m.chat) chat = m.chat; }
+          if (!j || !j.ok) return tgSay("Telegram did not accept the token. Copy it again from @BotFather.", true);
+          if (!chat) return tgSay("No message found. Open your bot in Telegram, send /start, then tap Find my chat again.", true);
+          tc.value = String(chat.id);
+          tgSay("Found your chat (" + (chat.first_name || chat.title || "you") + "). Now tap Save, then Send a test.");
+        }).catch(function () { tgSay("Could not reach Telegram. Check your internet and try again.", true); });
+      };
+      document.getElementById("adm-tg-go").onclick = function () {
+        var v = tgRead(); if (!v) return;
+        ref.set({ tg: v.tg, tgchat: v.tgchat, at: Date.now() }, { merge: true }).then(function () {
+          tgSay(v.tg ? "Saved. New payments will also come on Telegram." : "Telegram alerts are off.");
+        }).catch(function () { tgSay("Could not save.", true); });
+      };
+      document.getElementById("adm-tg-test").onclick = function () {
+        var v = tgRead(); if (!v || !v.tg) return tgSay("Paste the token and find your chat first.", true);
+        sendTelegram(v.tg, v.tgchat, SITE.name + ": test alert. Telegram payment alerts work.");
+        tgSay("Test sent. It should reach your Telegram in a few seconds.");
+      };
       var waRead = function () {
         var n = String(wa.value || "").replace(/[^\d+]/g, ""), k = String(wk.value || "").trim();
         if (n && !/^\+?\d{10,15}$/.test(n)) { waSay("Type the number with the country code, e.g. +919999226964.", true); return null; }
@@ -6597,6 +6638,11 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       }).catch(function () { go.disabled = false; say("Could not send. Please check your internet and try again.", true); });
     };
   }
+  function sendTelegram(token, chat, text) {
+    if (typeof fetch !== "function") return;
+    fetch("https://api.telegram.org/bot" + token + "/sendMessage?chat_id=" + encodeURIComponent(chat) + "&text=" + encodeURIComponent(text) +
+      "&disable_web_page_preview=true", { mode: "no-cors" }).catch(function () {});
+  }
   function sendWhatsApp(phone, key, text) {
     if (typeof fetch !== "function") return;
     // CallMeBot answers without CORS headers, so the request is sent as "no-cors" (the reply is not read).
@@ -6607,6 +6653,9 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     if (typeof fetch !== "function") return;
     FB.db.collection("settings").doc("alerts").get().then(function (snap) {
       var d = snap.exists ? snap.data() : {};
+      var note = "\u20b9" + rec.rupees + " payment on " + SITE.name + "\nStudent ID: " + rec.sid + "\nPlan: " + plan.label + "\nUPI ref: " + rec.utr +
+        "\nTime: " + new Date(rec.at).toLocaleString("en-IN") + "\nCheck your bank, then Approve: " + (((SITE.online && SITE.online.siteUrl) || "") + "/#/account");
+      if (d.tg && d.tgchat) sendTelegram(d.tg, d.tgchat, note);
       if (d.wa && d.wakey) sendWhatsApp(d.wa, d.wakey, "\u20b9" + rec.rupees + " payment on " + SITE.name + "\nStudent ID: " + rec.sid +
         "\nPlan: " + plan.label + "\nUPI ref: " + rec.utr + "\nTime: " + new Date(rec.at).toLocaleString("en-IN") +
         "\nCheck your bank, then Approve: " + (((SITE.online && SITE.online.siteUrl) || "") + "/#/account"));
