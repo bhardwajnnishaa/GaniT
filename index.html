@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-33da021715";</script>
+<script>window.BUILD_V = "itisiddham-dadee96e36";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -6040,9 +6040,19 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         if (started) route();
         return;
       }
-      registerDevice(user).then(function () { watchAccount(user); }).catch(function () {
-        ACCT.ready = true; if (started) route();
-      });
+      // Known at once from the sign-in itself, so the page never shows an empty Student ID.
+      ACCT.anon = !!user.isAnonymous;
+      ACCT.email = user.email || "";
+      ACCT.sid = user.uid.slice(0, 8).toUpperCase();
+      accountButton();
+      // Recording this device can fail on a weak network: try again, and load the plan in any case.
+      (function attempt(n) {
+        registerDevice(user).then(function () { watchAccount(user); }).catch(function () {
+          if (ACCT.user !== user) return;
+          if (n < 3) return setTimeout(function () { attempt(n + 1); }, 2500 * (n + 1));
+          watchAccount(user, true);
+        });
+      })(0);
     });
   }
 
@@ -6182,7 +6192,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
 
   // Live view of the student's own account: the plan opens the moment the owner gives it,
   // and this device is signed out the moment a third device signs in.
-  function watchAccount(user) {
+  function watchAccount(user, unrecorded) {
     if (stopWatch) { stopWatch(); stopWatch = null; }   // never two listeners at once
     var first = true;
     stopWatch = FB.db.collection("users").doc(user.uid).onSnapshot(function (snap) {
@@ -6190,7 +6200,8 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       // and not an older copy kept on this device.
       if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
       var d = snap.data() || {};
-      if ((d.sessions || []).indexOf(ACCT.authTime) === -1) return signedInElsewhere();
+      // A device that could not be recorded (weak network) only reads its plan; it is not signed out for that.
+      if (!unrecorded && (d.sessions || []).indexOf(ACCT.authTime) === -1) return signedInElsewhere();
       var before = JSON.stringify(ACCT.kinds);
       ACCT.email = d.email || user.email || "";
       ACCT.sid = d.sid || user.uid.slice(0, 8).toUpperCase();
@@ -6216,7 +6227,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       }
       if ((first || changed) && started && !/^#\/test\//.test(location.hash)) route();
       if (changed && !first && Object.keys(ACCT.kinds).length) notice("Your plan is open. Enjoy your tests!");
-    }, function () { ACCT.ready = true; });
+    }, function () { ACCT.ready = true; if (started && !/^#\/test\//.test(location.hash)) route(); });
   }
 
   // The payment server (Firebase Functions, Mumbai). Only in builds with instant payments.
@@ -6430,7 +6441,8 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
           '<div class="email-btns"><button class="btn btn-primary" id="ln-go" type="button">Save with email</button></div></div>' +
           '<p class="code-msg" id="ln-msg" role="status"></p>' +
           '<p class="hint">Already have an account? <a href="#/signin/account">Sign in</a>.</p></div>'
-        : '<p class="hint">Your plan is linked to this account. It works on up to two devices at once, for example your phone and your laptop. Signing in on a third device signs out the one that signed in earliest.</p>') +
+        : '<p class="hint">Your plan is linked to this account. It works on up to two devices at once, for example your phone and your laptop. Signing in on a third device signs out the one that signed in earliest.</p>' +
+          '<p class="hint">Not your account? Tap <b>Sign out</b>, then <a href="#/signin/account">sign in</a> with the right one.</p>') +
       (ACCT.admin ? '<div class="admin-box"><h3>Owner: give a plan</h3>' +
         "<p class=\"hint\">Students who paid appear under <b>Payments waiting</b> below. To give a plan by hand, type the student's <b>Student ID</b> or email, choose the plan and tap Give plan. Their tests open at once.</p>" +
         '<div class="code-row"><input id="adm-email" type="text" placeholder="Student ID or email" autocomplete="off" autocapitalize="characters">' +
