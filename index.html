@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-00b1531ee4";</script>
+<script>window.BUILD_V = "itisiddham-c53db74b5f";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4267,9 +4267,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
     html += '<section id="exams" class="home-section">' +
       '<div class="section-title"><h2>Choose your exam</h2><span>' + live.length + " exams live" +
       (papers.some(function (p) { var t = testStatus(p); return t.done || t.inProgress; })
-        ? ' &middot; <a href="#/progress">My progress</a>' + (function (s) {
-            return s.n ? ' <a class="streak-chip" href="#/progress" title="Days in a row with a finished test">' + tile("streak") + " " + s.n + "-day streak</a>" : "";
-          })(streakInfo())
+        ? ' &middot; <a href="#/progress">My progress</a>'
         : "") +
       "</span></div>" +
       '<div class="grid">';
