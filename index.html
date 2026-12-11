@@ -2409,6 +2409,25 @@ footer.site .legal-links .thanks-pill .ic-tile svg.ico { width: 14px; height: 14
 .rr-fast.drag .rr-bubble { display: block; }
 .rr-reader .wrap { padding-right: 22px; }
 @media print { .rr-fast { display: none; } }
+
+/* Concept Sheet: subject list and subject pages */
+.cs-subj .sym { font-size: 1.25rem; }
+.cs-sym { flex: none; width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; background: linear-gradient(135deg, var(--band-1), var(--band-3)); color: #f6cf6a; font-size: 1.4rem; }
+.cs-pager { display: flex; justify-content: space-between; gap: 10px; margin: 18px 0 6px; }
+.cs-pager a { flex: 1 1 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-size: .88rem; font-weight: 600; }
+.cs-pager a:last-child { text-align: right; }
+
+/* Payment, easier */
+.qr-small canvas, .qr-small img { width: 150px !important; height: 150px !important; }
+.pay-app { font-size: 1.02rem; padding: 13px 14px; }
+.utr-submit { display: block; width: 100%; margin-top: 8px; }
+.pay-status { margin: 10px 0; padding: 10px 12px; border-radius: 10px; font-size: .92rem; }
+.pay-status.pending { background: var(--mark-soft, #fdf4dc); border: 1px solid #e3cf98; }
+.pay-status.rejected { background: #fdecec; border: 1px solid #f0b4b4; }
+.head-actions a.acct-btn { position: relative; }
+.pend-n { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d92d20; color: #fff;
+  font-size: .72rem; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
+.manual-pay .pay-app { white-space: normal; line-height: 1.3; box-sizing: border-box; max-width: 100%; }
 </style>
 
   <header class="site">
@@ -5590,7 +5609,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     else if (view === "topic") viewTopic(arg, decodeURIComponent(parts[2] || ""));
     else if (view === "read") { if (!arg) viewReadHome("read"); else if (parts[2]) viewBook(arg, decodeURIComponent(parts[2])); else viewReadExam(arg); }
     else if (view === "revise") { location.replace("#/read"); }
-    else if (view === "concepts") viewConcepts();
+    else if (view === "concepts") viewConcepts(parts[1] == null ? "" : decodeURIComponent(parts[1]));
     else notFound();
   }
 
@@ -5995,7 +6014,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       if (first) {
         first = false;
         if (ACCT.email) FB.db.collection("admins").doc(ACCT.email).get()
-          .then(function (a) { ACCT.admin = a.exists; if (ACCT.admin && !/^#\/test\//.test(location.hash)) route(); })
+          .then(function (a) { ACCT.admin = a.exists; if (ACCT.admin) watchPending(); if (ACCT.admin && !/^#\/test\//.test(location.hash)) route(); })
           .catch(function () { ACCT.admin = false; });
         if (afterSignIn !== null) { var go = afterSignIn; afterSignIn = null; location.hash = "#/" + go; return; }
       }
@@ -6016,6 +6035,14 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
   }
 
   // Header button: "Sign in", or the student's account.
+  // Owner: a live count of payments waiting, on the My plan button.
+  var PENDING = 0, stopPending = null;
+  function watchPending() {
+    if (stopPending) return;
+    stopPending = FB.db.collection("payments").where("status", "==", "pending").onSnapshot(function (q) {
+      PENDING = q.size; accountButton();
+    }, function () {});
+  }
   function accountButton() {
     var box = document.querySelector(".head-actions");
     if (!box) return;
@@ -6031,7 +6058,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     b.href = signedIn || site ? "#/account" : "#/signin";
     var icon = tile("plan");
     var label = "My plan";   // the same word everywhere, so students always find it
-    b.innerHTML = icon + "<span>" + label + "</span>";
+    b.innerHTML = icon + "<span>" + label + "</span>" + (ACCT.admin && PENDING ? '<b class="pend-n" title="Payments waiting">' + PENDING + "</b>" : "");
     b.setAttribute("aria-label", signedIn ? "My account" : site ? "My plan" : "Sign in");
     // Pulses until the student has opened it once, so nobody misses where plans live.
     b.classList.toggle("acct-new", !store("ts_seen_plan"));
@@ -6147,6 +6174,20 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
   }
 
   // ---------- account ----------
+  // My plan: the state of the student's last payment, if it is still waiting.
+  function showPayStatus() {
+    var el = document.getElementById("pay-status");
+    if (!el || !ACCT.user || ACCT.admin) return;
+    FB.db.collection("payments").where("uid", "==", ACCT.user.uid).get().then(function (q) {
+      var last = q.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return b.at - a.at; })[0];
+      if (!last || !document.body.contains(el)) return;
+      if (last.status === "pending") el.innerHTML = "&#9203; Payment received (UPI ref. " + esc(last.utr) + ", " + esc(fmtDate(last.at)) + "). Waiting for approval: your tests open by themselves once it is approved.";
+      else if (last.status === "rejected") el.innerHTML = "&#10060; Your payment with UPI ref. " + esc(last.utr) + " could not be matched. Please check the number, or message us on WhatsApp.";
+      else return;
+      el.className = "pay-status " + last.status; el.hidden = false;
+    }).catch(function () {});
+  }
+
   function viewAccount() {
     if (!ONLINE) { location.hash = "#/"; return; }
     if (!ACCT.user || !ACCT.ready) {
@@ -6169,6 +6210,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       (ACCT.anon ? "Your plan on this browser" : esc(ACCT.email)) + "</h2>" +
       '<p class="sid-line">Student ID: <b class="sid">' + esc(ACCT.sid) + "</b></p>" +
       '<table class="plan-table"><tbody>' + rows + "</tbody></table>" +
+      '<p class="pay-status" id="pay-status" hidden></p>' +
       '<p>' + (ACCT.admin ? "" : '<a class="btn btn-mark" href="#/unlock">' + (hasPlan ? "Extend your plan" : "Choose a plan") + "</a>") +
       (ACCT.anon ? "" : ' <button class="btn btn-ghost" id="sign-out" type="button">Sign out</button>') + "</p>" +
       (ACCT.anon
@@ -6201,6 +6243,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       FB.auth.signOut().then(function () { location.hash = "#/"; location.reload(); });
     };
     if (ACCT.anon) wireSave();
+    showPayStatus();
     if (!ACCT.admin) return;
     var users = FB.db.collection("users");
     // Give a plan to one account (used by Approve).
@@ -6379,15 +6422,17 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     var manualBox = function (x) {
       return '<div class="manual-pay">' +
         '<h3 class="pay-step"><span>1</span> Pay <span class="js-amt">&#8377;' + esc(x.price) + "</span> by UPI</h3>" +
-        (ACCESS.upiId ? '<div class="qr" id="qr" aria-label="UPI QR code"></div>' +
-          '<p class="pay-or">Scan with any UPI app, or</p>' +
-          '<a class="btn btn-mark pay-app" id="upi-app" href="' + upiLink(x) + '">Pay with a UPI app on this phone</a>' +
+        (ACCESS.upiId ? (onPhone()
+          ? '<a class="btn btn-mark pay-app" id="upi-app" href="' + upiLink(x) + '">Pay <span class="js-amt">&#8377;' + esc(x.price) + "</span> with GPay, PhonePe or Paytm</a>" +
+            '<p class="pay-or">or scan this code from another phone</p><div class="qr qr-small" id="qr" aria-label="UPI QR code"></div>'
+          : '<div class="qr" id="qr" aria-label="UPI QR code"></div><p class="pay-or">Scan with GPay, PhonePe, Paytm or any UPI app</p>') +
           '<p class="upi-id"><span>or pay to UPI ID</span> <b>' + esc(ACCESS.upiId) + '</b> <button type="button" class="linkish" id="upi-copy">Copy</button></p>' +
           (ACCESS.upiNumber ? '<p class="upi-id"><span>or to UPI number</span> <b>' + esc(ACCESS.upiNumber) + '</b> <button type="button" class="linkish" id="upi-copy-n">Copy</button></p>' : "") : "") +
         '<h3 class="pay-step"><span>2</span> Type the UPI reference number</h3>' +
         '<p class="hint">After paying, your UPI app shows a <b>12-digit UPI reference number</b> (also called UTR or UPI Ref No.).</p>' +
         '<div class="utr-row"><input id="utr" type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="12-digit UPI reference number">' +
-        '<button class="btn btn-mark" id="utr-go" type="button">Submit</button></div>' +
+        '<button class="btn btn-ghost" id="utr-paste" type="button">Paste</button></div>' +
+        '<button class="btn btn-mark utr-submit" id="utr-go" type="button">Submit</button>' +
         '<p class="code-msg" id="utr-msg" role="status"></p>' +
         '<p class="hint">Your Student ID <b class="sid-inline">' + esc(ACCT.sid) + "</b> is sent with it. Your tests open on " + who +
         " as soon as we confirm the payment, usually within a few hours. No WhatsApp or screenshot needed.</p>" +
@@ -6438,6 +6483,10 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     }
     drawManualQR();
     wireManualPay(function () { return plan; });
+    if (planById(arg)) setTimeout(function () {
+      var st = app.querySelector(".pay-step");
+      if (st) window.scrollTo(0, st.getBoundingClientRect().top + window.scrollY - 12);
+    }, 60);
     var payBtn = document.getElementById("pay-btn");
     var msg = document.getElementById("pay-msg");
     function say(t, bad) { msg.textContent = t; msg.className = "code-msg " + (bad ? "bad" : "good"); }
@@ -6470,6 +6519,10 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
   // A student's payment: saved for the owner to approve (the database rules check every field),
   // and emailed to the owner through FormSubmit, at the address the owner set under Payment alerts.
   // The money itself is checked by the owner in the bank or UPI app before approving.
+  function onPhone() {
+    var ua = (navigator && navigator.userAgent) || "";
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  }
   function wireManualPay(getPlan) {
     var go = document.getElementById("utr-go");
     if (!go) return;
@@ -6479,6 +6532,19 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     if (copy) copy.onclick = function () {
       try { navigator.clipboard.writeText(ACCESS.upiId).then(function () { copy.textContent = "Copied"; }); } catch (e) { /* shown as text */ }
     };
+    var paste = document.getElementById("utr-paste");
+    if (paste) {
+      if (!(navigator.clipboard && navigator.clipboard.readText)) paste.hidden = true;
+      else paste.onclick = function () {
+        navigator.clipboard.readText().then(function (t) {
+          var d = String(t || "").replace(/\D/g, "");
+          var m12 = String(t || "").match(/\b\d{12}\b/);
+          input.value = m12 ? m12[0] : d.slice(0, 12);
+          if (input.value.length !== 12) say("The copied text has no 12-digit UPI reference. Copy it from your UPI app, or type it.", true);
+          else say("");
+        }).catch(function () { say("Paste is blocked on this phone. Please type the number.", true); });
+      };
+    }
     var copyN = document.getElementById("upi-copy-n");
     if (copyN) copyN.onclick = function () {
       try { navigator.clipboard.writeText(ACCESS.upiNumber).then(function () { copyN.textContent = "Copied"; }); } catch (e) { /* shown as text */ }
@@ -7037,35 +7103,43 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
   }
   window.__conceptUses = conceptUses;   // used once by the build (tools/build-single.js)
 
-  // #/concepts: one sheet for all exams.
-  function viewConcepts() {
+  // #/concepts: choose a subject. #/concepts/<n>: that subject's sheet, with the right-edge scroller.
+  function viewConcepts(arg) {
     var C = window.CONCEPTS || [];
     if (!C.length) return notFound();
-    var uses = conceptUses(), total = C.reduce(function (a, s) { return a + s.items.length; }, 0);
-    var html = '<main class="rr-reader"><div class="wrap"><a class="back" href="#/">&larr; Home</a>' +
-      '<div class="page-head rr-pagehead">' + tile("book", "rr-tile") + "<div><h1>Concept Sheet</h1><p>" + total +
-      " named theorems, tests and key results used across the previous-year questions of all six exams, subject by subject. " +
-      "Under each one: how many PYQs of each exam use it.</p></div></div>" +
-      '<nav class="rr-toc">' + C.map(function (s, i) { return '<a href="#cs-' + i + '" data-jump="cs-' + i + '">' + esc(s.subject) + "</a>"; }).join("") + "</nav>";
-    C.forEach(function (s, si) {
-      html += '<section class="rr-subject" id="cs-' + si + '"><h2><span class="sym" aria-hidden="true">' + sym(s.symbol) + "</span>" + esc(s.subject) +
-        " <small>" + s.items.length + "</small></h2><ol class=\"cs-list\">";
-      s.items.forEach(function (c, ci) {
-        var u = uses[si + "." + ci];
-        var where = u && u.t ? Object.keys(u.e).sort(function (a, b) { return u.e[b] - u.e[a]; }).map(function (ex) {
-          var e = examById(ex); return esc(e.short || e.name) + " " + u.e[ex];
-        }).join(" &middot; ") : "";
-        html += '<li class="cs-item" data-src="' + esc(s.subject) + '"><b class="cs-name">' + c.n + '</b><div class="cs-stmt">' + c.s + "</div>" +
-          (u && u.t ? '<div class="cs-uses">Used in about <b>' + u.t + "</b> PYQ" + (u.t === 1 ? "" : "s") + ": " + where + "</div>" : "") + "</li>";
+    var uses = conceptUses();
+    if (arg === "" || arg == null) {
+      var total = C.reduce(function (a, x) { return a + x.items.length; }, 0);
+      var html = '<main><div class="wrap"><a class="back" href="#/">&larr; Home</a>' +
+        '<div class="page-head rr-pagehead">' + tile("book", "rr-tile") + "<div><h1>Concept Sheet</h1><p>" + total +
+        " theorems and key results used across the PYQs of all six exams. Choose a subject.</p></div></div><div class=\"rr-exams\">";
+      C.forEach(function (sub, si) {
+        html += '<a class="rr-exam cs-subj" href="#/concepts/' + si + '"><span class="sym" aria-hidden="true">' + sym(sub.symbol) + "</span><span><b>" + esc(sub.subject) +
+          "</b><small>" + sub.items.length + " results</small></span>" + '<span class="series-go" aria-hidden="true">&rarr;</span></a>';
       });
-      html += "</ol></section>";
+      app.innerHTML = html + "</div></div></main>";
+      return;
+    }
+    var si = parseInt(arg, 10), sub = C[si];
+    if (!sub) return notFound();
+    var page = '<main class="rr-reader"><div class="wrap"><a class="back" href="#/concepts">&larr; Concept Sheet</a>' +
+      '<div class="page-head rr-pagehead"><span class="cs-sym" aria-hidden="true">' + sym(sub.symbol) + "</span><div><h1>" + esc(sub.subject) + "</h1><p>" +
+      sub.items.length + " theorems and key results. Under each: how many PYQs of each exam use it.</p></div></div><ol class=\"cs-list\">";
+    sub.items.forEach(function (c, ci) {
+      var u = uses[si + "." + ci];
+      var where = u && u.t ? Object.keys(u.e).sort(function (a, b) { return u.e[b] - u.e[a]; }).map(function (ex) {
+        var e = examById(ex); return esc(e.short || e.name) + " " + u.e[ex];
+      }).join(" &middot; ") : "";
+      page += '<li class="cs-item" data-src="' + esc(sub.subject) + '"><b class="cs-name">' + c.n + '</b><div class="cs-stmt">' + c.s + "</div>" +
+        (u && u.t ? '<div class="cs-uses">Used in about <b>' + u.t + "</b> PYQ" + (u.t === 1 ? "" : "s") + ": " + where + "</div>" : "") + "</li>";
     });
-    app.innerHTML = html + '<p class="rr-end"><a href="#/">&larr; Home</a></p></div>' + FAST_HTML + "</main>";
-    Array.prototype.forEach.call(app.querySelectorAll("[data-jump]"), function (a) {
-      a.onclick = function (ev) { ev.preventDefault(); var t = document.getElementById(a.getAttribute("data-jump")); if (t) t.scrollIntoView({ behavior: "smooth" }); };
-    });
+    var prev = C[si - 1], next = C[si + 1];
+    page += '</ol><nav class="cs-pager">' + (prev ? '<a href="#/concepts/' + (si - 1) + '">&larr; ' + esc(prev.subject) + "</a>" : "<span></span>") +
+      (next ? '<a href="#/concepts/' + (si + 1) + '">' + esc(next.subject) + " &rarr;</a>" : "<span></span>") + "</nav></div>" + FAST_HTML + "</main>";
+    app.innerHTML = page;
     renderMath(app);
     wireJump(app.querySelector("main"), "cs-item");
+    window.scrollTo(0, 0);
   }
 
   // #/read and #/revise: choose an exam.
