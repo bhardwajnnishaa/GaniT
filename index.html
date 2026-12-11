@@ -2362,6 +2362,27 @@ html.in-test .home-fab { bottom: 86px; }
 .pay-wait li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .pay-act { display: block; margin-top: 6px; }
 #adm-alert { text-transform: none; letter-spacing: normal; }
+/* Phone / Desktop view switch in the footer */
+.view-switch { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); }
+.view-switch button { font: inherit; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.view-switch button.on { background: var(--band-2); border-color: var(--band-2); color: #f6cf6a; font-weight: 700; }
+/* Footer: one full-width bar, then two short lines */
+footer.site { gap: 8px; }
+.foot-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; box-shadow: var(--shadow); text-align: left; }
+.foot-bar:empty { display: none; }
+.foot-bar .view-switch { display: inline-flex; gap: 0; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.foot-bar .view-switch button { border: 0; border-radius: 0; padding: 6px 12px; font-size: .82rem; }
+.foot-bar .install-link { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; white-space: nowrap; }
+footer.site .legal-links .thanks-pill { display: inline-flex; vertical-align: middle; }
+.foot-bar { padding: 6px 8px; gap: 6px; flex-wrap: nowrap; }
+.foot-bar .view-switch button { padding: 5px 9px; font-size: .78rem; white-space: nowrap; }
+.foot-bar .install-link { font-size: .8rem; gap: 5px; }
+.foot-bar .install-link .ic-tile { width: 24px; height: 24px; border-radius: 7px; }
+.foot-bar .install-link .ic-tile svg.ico { width: 15px; height: 15px; }
+footer.site .legal-links .thanks-pill { padding: 2px 10px 2px 3px; font-size: .82rem; gap: 5px; }
+footer.site .legal-links .thanks-pill .ic-tile { width: 22px; height: 22px; border-radius: 6px; }
+footer.site .legal-links .thanks-pill .ic-tile svg.ico { width: 14px; height: 14px; }
 </style>
 
   <header class="site">
@@ -5562,11 +5583,13 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     else if (typeof document.querySelector === "function" && document.querySelector('link[rel="manifest"]')) installTip();   // installable free site
     // Footer: one line per entry.
     var lines = SITE.footerLines || [SITE.footer];
-    document.getElementById("footer").innerHTML = lines.map(function (l) {
-      return "<span>" + esc(l) + "</span>";
-    }).join("") + '<span><a class="thanks-pill" href="#/thanks">' + tile("thanks") + ' Special Thanks</a></span>' +
-      '<span class="legal-links">&copy; 2026 ' + esc(SITE.name) + ' &middot; <a href="#/terms">Terms &amp; Privacy</a></span>';
+    // Footer: one bar (Mobile mode | Desktop mode ... Add to Home screen), then two short lines.
+    document.getElementById("footer").innerHTML = '<div class="foot-bar" id="foot-bar"></div>' +
+      "<span>" + lines.map(esc).join(" &middot; ") + "</span>" +
+      '<span class="legal-links"><a class="thanks-pill" href="#/thanks">' + tile("thanks") + ' Special Thanks</a> &middot; &copy; 2026 ' + esc(SITE.name) +
+      ' &middot; <a href="#/terms">Terms &amp; Privacy</a></span>';
     initHelpBot();
+    setupViewMode();
     // A Home button on every page (except the home page itself).
     if (typeof document.querySelector === "function" && document.body && document.body.appendChild) {
       var hb = document.createElement("a");
@@ -5591,6 +5614,25 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       };
       document.head.appendChild(tag);
     });
+  }
+
+  // Phone or desktop view (useful in the home-screen app on a tablet or a large phone):
+  // desktop view lays the page out at laptop width; the choice is remembered.
+  function setupViewMode() {
+    if (typeof document.querySelector !== "function") return;
+    var vp = document.querySelector('meta[name="viewport"]'), foot = document.getElementById("footer");
+    if (!vp || !foot) return;
+    var phone = vp.getAttribute("content");
+    function apply(mode) {
+      vp.setAttribute("content", mode === "desktop" ? "width=1200" : phone);
+      Array.prototype.forEach.call(foot.querySelectorAll("[data-view]"), function (b) { b.classList.toggle("on", b.getAttribute("data-view") === mode); });
+    }
+    (document.getElementById("foot-bar") || foot).insertAdjacentHTML("afterbegin", '<span class="view-switch" role="group" aria-label="Page view">' +
+      '<button type="button" data-view="phone">Mobile mode</button><button type="button" data-view="desktop">Desktop mode</button></span>');
+    Array.prototype.forEach.call(foot.querySelectorAll("[data-view]"), function (b) {
+      b.onclick = function () { var m = b.getAttribute("data-view"); store("ts_view", m); apply(m); };
+    });
+    apply(store("ts_view") === "desktop" ? "desktop" : "phone");
   }
 
   // Light/dark switch. The choice is remembered; by default the system setting applies.
@@ -5839,7 +5881,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     setTimeout(function () {   // after boot has drawn the footer
       var foot = document.getElementById("footer");
       if (!foot || document.getElementById("install-link")) return;
-      foot.insertAdjacentHTML("beforeend", '<span><a href="#" class="install-link" id="install-link">' + tile("install") + ' Add to Home screen</a></span>');
+      (document.getElementById("foot-bar") || foot).insertAdjacentHTML("beforeend", '<a href="#" class="install-link" id="install-link">' + tile("install") + ' Add to Home screen</a>');
       document.getElementById("install-link").onclick = function (ev) {
         ev.preventDefault(); var b = document.getElementById("install-tip"); if (b) b.remove(); openSheet();
       };
