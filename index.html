@@ -2431,6 +2431,18 @@ footer.site .legal-links .thanks-pill .ic-tile svg.ico { width: 14px; height: 14
 .wa-row input { text-transform: none; letter-spacing: normal; }
 .wa-row #adm-wa-key { max-width: 120px; }
 #adm-tg-chat { max-width: 140px; }
+/* Instant payment: other ways tucked below the main button */
+.pay-ways { margin-top: 10px; }
+.pay-alt { margin-top: 14px; }
+.pay-alt > summary { cursor: pointer; color: #1c2c59; font-weight: 600; font-size: .95rem; padding: 6px 0; }
+[data-theme="dark"] .pay-alt > summary { color: #e7c873; }
+/* Phones: about 10% smaller text and tighter spacing (owner's choice, Dec 2026) */
+@media (max-width: 640px) {
+  html { font-size: 14.5px; } body { font-size: 14.5px; }
+  .wrap { padding-left: 14px; padding-right: 14px; }
+  .panel, .exam { padding: 16px; }
+  .btn { padding: 9px 14px; } .btn-lg { padding: 11px 18px; }
+}
 </style>
 
   <header class="site">
@@ -5855,6 +5867,11 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       db.useEmulator("127.0.0.1", 8080);
     }
     FB = { auth: auth, db: db };
+    if (SITE.online.razorpay && app0.functions) {
+      FB.fn = app0.functions("asia-south1");
+      if (SITE.online.emulator) FB.fn.useEmulator("127.0.0.1", 5001);
+      ACCT.payments = true;
+    }
     document.documentElement.classList.add("online-mode");
     installTip();
     accountButton();
@@ -6016,6 +6033,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       while (readyWaiters.length) readyWaiters.shift()();
       if (first) {
         first = false;
+        retryPayment();
         if (ACCT.email) FB.db.collection("admins").doc(ACCT.email).get()
           .then(function (a) { ACCT.admin = a.exists; if (ACCT.admin) watchPending(); if (ACCT.admin && !/^#\/test\//.test(location.hash)) route(); })
           .catch(function () { ACCT.admin = false; });
@@ -6033,8 +6051,24 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     }, function () { ACCT.ready = true; });
   }
 
-  function call() {
-    return Promise.reject(new Error("Online payment is not switched on yet. Please pay by UPI."));
+  // The payment server (Firebase Functions, Mumbai). Only in builds with instant payments.
+  function call(name, data) {
+    if (!FB || !FB.fn) return Promise.reject(new Error("Online payment is not switched on yet. Please pay by UPI."));
+    return FB.fn.httpsCallable(name)(data || {}).then(function (r) { return r.data; });
+  }
+
+  // A Razorpay payment whose confirmation did not reach the server (network lost, tab closed)
+  // is kept on this device and confirmed again the next time the site opens.
+  function retryPayment() {
+    var r = null;
+    try { r = JSON.parse(localStorage.getItem("ts_rzp") || "null"); } catch (e) { r = null; }
+    if (!r || !FB || !FB.fn) return;
+    call("verifyPayment", r).then(function (x) {
+      try { localStorage.removeItem("ts_rzp"); } catch (e) { /* nothing to clear */ }
+      if (x && x.kinds) notice("Your payment is confirmed. Your plan is open.");
+    }).catch(function (e) {
+      if (e && /permission-denied|invalid-argument/.test(String(e.code))) try { localStorage.removeItem("ts_rzp"); } catch (e2) { /* ignore */ }
+    });
   }
 
   // Header button: "Sign in", or the student's account.
@@ -6523,8 +6557,12 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
           esc(x.kinds.length === KINDS.length ? "All tests" : planOpens(x)) + "</span></button>";
       }).join("") + "</div>" +
       (manual ? manualBox(plan) : signedIn
-        ? '<button class="btn btn-mark btn-lg pay-btn" id="pay-btn" type="button">Pay <span class="js-amt">&#8377;' + esc(plan.price) + "</span> securely</button>" +
-          '<p class="hint">Signed in as ' + esc(ACCT.email) + ". Pay by UPI, card or net banking. Your plan starts as soon as the payment is done.</p>"
+        ? '<button class="btn btn-mark btn-lg pay-btn" id="pay-btn" type="button">Pay <span class="js-amt">&#8377;' + esc(plan.price) + "</span> now</button>" +
+          '<p class="hint pay-ways">UPI (GPay, PhonePe, Paytm), card or net banking. Your tests open <b>instantly</b> on ' + who + ".</p>" +
+          '<p class="hint">Your Student ID <b class="sid-inline">' + esc(ACCT.sid) + "</b> is linked to this payment.</p>" +
+          (ACCT.anon ? '<p class="hint">Want the app or a second device too? After your plan opens, <a href="#/account">save it to Google or email</a>.</p>' : "") +
+          '<p class="hint legal-hint">By paying you agree to the <a href="#/terms">Terms of Use and Privacy Policy</a>. Plans are for one student; screenshots and sharing of paid tests are not allowed.</p>' +
+          '<details class="pay-alt"><summary>Paid already by UPI, or the payment window does not open?</summary>' + manualBox(plan) + "</details>"
         : '<a class="btn btn-mark btn-lg pay-btn" href="#/signin/unlock%2F' + esc(plan.id) + '">Sign in to buy</a>' +
           '<p class="hint">Sign in first (Google or email, it is free). Your plan is linked to your account.</p>') +
       '<p class="code-msg" id="pay-msg" role="status"></p>' +
@@ -6568,19 +6606,24 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       call("createOrder", { planId: plan.id }).then(function (o) {
         var finish = function (resp) {
           say("Confirming your payment…");
-          return call("verifyPayment", { orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature })
+          var proof = { orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature };
+          try { localStorage.setItem("ts_rzp", JSON.stringify(proof)); } catch (e) { /* confirmed now anyway */ }
+          return call("verifyPayment", proof)
             .then(function (r) {
+              try { localStorage.removeItem("ts_rzp"); } catch (e) { /* ignore */ }
               ACCT.kinds = r.kinds || ACCT.kinds;
               say("Payment received. " + planOpens(plan) + " are now open.");
-              setTimeout(function () { location.hash = fromId ? "#/instructions/" + fromId : "#/exam/" + (SITE.exams[0] || {}).id; }, 1400);
+              setTimeout(function () {   // the live account view usually moves on first
+                if (/^#\/unlock/.test(location.hash)) location.hash = fromId ? "#/instructions/" + fromId : "#/account";
+              }, 1400);
             });
         };
         if (SITE.online.emulator && window.__fakeRazorpay) return window.__fakeRazorpay(o).then(finish);
         var rzp = new window.Razorpay({
           key: o.keyId, order_id: o.orderId, amount: o.amount, currency: "INR",
           name: SITE.name, description: o.label + " plan",
-          prefill: { contact: o.phone }, theme: { color: "#1c2c59" },
-          handler: function (resp) { finish(resp).catch(function () { say("Payment done but not yet confirmed. It will turn on within a few minutes; if not, message us on WhatsApp.", true); }); },
+          prefill: o.email ? { email: o.email } : {}, notes: { student_id: o.sid || "" }, theme: { color: "#1c2c59" },
+          handler: function (resp) { finish(resp).catch(function () { payBtn.disabled = false; say("Payment done. Confirming is taking longer than usual. Please reload this page in a minute.", true); }); },
           modal: { ondismiss: function () { payBtn.disabled = false; say("Payment cancelled.", true); } }
         });
         rzp.open();
