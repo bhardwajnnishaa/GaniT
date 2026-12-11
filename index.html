@@ -7055,16 +7055,17 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
         var where = u && u.t ? Object.keys(u.e).sort(function (a, b) { return u.e[b] - u.e[a]; }).map(function (ex) {
           var e = examById(ex); return esc(e.short || e.name) + " " + u.e[ex];
         }).join(" &middot; ") : "";
-        html += '<li class="cs-item"><b class="cs-name">' + c.n + '</b><div class="cs-stmt">' + c.s + "</div>" +
+        html += '<li class="cs-item" data-src="' + esc(s.subject) + '"><b class="cs-name">' + c.n + '</b><div class="cs-stmt">' + c.s + "</div>" +
           (u && u.t ? '<div class="cs-uses">Used in about <b>' + u.t + "</b> PYQ" + (u.t === 1 ? "" : "s") + ": " + where + "</div>" : "") + "</li>";
       });
       html += "</ol></section>";
     });
-    app.innerHTML = html + '<p class="rr-end"><a href="#/">&larr; Home</a></p></div></main>';
+    app.innerHTML = html + '<p class="rr-end"><a href="#/">&larr; Home</a></p></div>' + FAST_HTML + "</main>";
     Array.prototype.forEach.call(app.querySelectorAll("[data-jump]"), function (a) {
       a.onclick = function (ev) { ev.preventDefault(); var t = document.getElementById(a.getAttribute("data-jump")); if (t) t.scrollIntoView({ behavior: "smooth" }); };
     });
     renderMath(app);
+    wireJump(app.querySelector("main"), "cs-item");
   }
 
   // #/read and #/revise: choose an exam.
@@ -7195,10 +7196,10 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
   // The scroller of a PYQ Library page, like a PDF reader's: a handle on the right edge. Drag it
   // (or tap the track) to go straight to a question; a bubble shows its number and paper. It follows
   // the reading position, and covers more questions as they load.
-  function wireJump(box) {
+  function wireJump(box, cls) {
     var fast = document.getElementById("rr-fast"), thumb = document.getElementById("rr-thumb"), bubble = document.getElementById("rr-bubble");
     if (!fast) return;
-    var here = location.hash, items = box.getElementsByClassName("rr-q"), dragging = false, idle = null;
+    var here = location.hash, items = box.getElementsByClassName(cls || "rr-q"), dragging = false, idle = null;
     var place = function (k) {   // thumb at question k (1-based)
       var n = items.length, room = fast.clientHeight - thumb.offsetHeight;
       thumb.style.transform = "translateY(" + Math.round(n > 1 ? (k - 1) / (n - 1) * room : 0) + "px)";
@@ -7239,9 +7240,14 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
       tick = setTimeout(function () { tick = null; place(current()); }, 80);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    new MutationObserver(function () { if (!dragging) place(current()); }).observe(box, { childList: true });
+    // More questions arriving (the paid part of a book): follow them. Changes inside the scroller itself are ignored.
+    new MutationObserver(function (recs) {
+      if (dragging || !recs.some(function (r) { return !fast.contains(r.target); })) return;
+      place(current());
+    }).observe(box, { childList: true });
     place(1);
   }
+  var FAST_HTML = '<div class="rr-fast" id="rr-fast" aria-hidden="true"><div class="rr-track"></div><div class="rr-thumb" id="rr-thumb"><span class="rr-bubble" id="rr-bubble"></span></div></div>';
 
   // #/revise/<exam>: the master revision sheet, all subjects in one page.
   function viewRevise(examId) {
