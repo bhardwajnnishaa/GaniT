@@ -6,6 +6,12 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "https://itisiddham.in/manifest.webmanifest"
+  }
+ ],
  "background_color": "#fbf9f3",
  "theme_color": "#1c2c59",
  "icons": [

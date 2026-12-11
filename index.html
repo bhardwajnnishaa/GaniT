@@ -5897,7 +5897,19 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
   function installTip() {
     if (IN_APP) return;
     var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone;
-    if (standalone) return;
+    // This phone already has the app on its home screen: the browser stops inviting a second copy.
+    if (standalone) { store("ts_home", 1); return; }
+    function hideInstall() {
+      store("ts_home", 1);
+      ["install-tip", "install-link"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+    }
+    if (navigator.getInstalledRelatedApps) {
+      // Where the browser can tell, trust it, so the button comes back if the app is removed.
+      navigator.getInstalledRelatedApps().then(function (apps) {
+        if (apps && apps.length) hideInstall(); else store("ts_home", null);
+      }).catch(function () {});
+    }
+    if (store("ts_home")) return;
     var ua = navigator.userAgent || "";
     var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     var iosSafari = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
@@ -5906,8 +5918,7 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
     window.addEventListener("appinstalled", function () {
       store("ts_install_tip", "app");
-      var bar = document.getElementById("install-tip");
-      if (bar) bar.remove();
+      hideInstall();
       notice("Installed. Open " + SITE.name + " from your home screen.");
     });
     function howTo() {
@@ -5945,14 +5956,14 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     }
     setTimeout(function () {   // after boot has drawn the footer
       var foot = document.getElementById("footer");
-      if (!foot || document.getElementById("install-link")) return;
+      if (!foot || document.getElementById("install-link") || store("ts_home")) return;
       (document.getElementById("foot-bar") || foot).insertAdjacentHTML("beforeend", '<a href="#" class="install-link" id="install-link">' + tile("install") + ' Add to Home screen</a>');
       document.getElementById("install-link").onclick = function (ev) {
         ev.preventDefault(); var b = document.getElementById("install-tip"); if (b) b.remove(); openSheet();
       };
     }, 0);
     if (!store("ts_install_tip")) setTimeout(function () {
-      if (!document.documentElement.classList.contains("in-test")) openSheet();
+      if (!document.documentElement.classList.contains("in-test") && !store("ts_home")) openSheet();
     }, 3500);
   }
 
