@@ -7509,6 +7509,30 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     route();
   }
 
+  // Updates arrive by themselves. The home-screen app often stays open in the background for
+  // days, so the page checks for a newer version whenever the student comes back to it, and
+  // reloads quietly. Never during a test or a payment: then it waits for the next return.
+  function autoUpdate() {
+    if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+    var seen = null, lastCheck = Date.now();
+    function version() {
+      return fetch("sw.js?check=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (t) { var m = t.match(/var V = "([^"]+)"/); return m ? m[1] : null; });
+    }
+    version().then(function (v) { seen = v; }).catch(function () {});
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "visible" || !seen || Date.now() - lastCheck < 60000) return;
+      lastCheck = Date.now();
+      version().then(function (v) {
+        if (!v || v === seen) return;
+        if (/^#\/(test\/|unlock)/.test(location.hash) || document.querySelector(".razorpay-container")) return;
+        if (navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); });
+        location.reload();
+      }).catch(function () { /* offline: try again next time */ });
+    });
+  }
+  autoUpdate();
+
   boot();
 })();
 </script>
