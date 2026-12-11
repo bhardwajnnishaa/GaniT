@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-c53db74b5f";</script>
+<script>window.BUILD_V = "itisiddham-33da021715";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2566,6 +2566,17 @@ html[data-theme="dark"] header.site svg.logo-mark { background: linear-gradient(
   .price ul { font-size: .93rem; margin: 0 0 4px; }
   .price li { margin: 1px 0; line-height: 1.4; }
   .price-grid.plans { gap: 16px; row-gap: 16px; }
+}
+
+/* "Choose your exam" and "6 exams live · My progress" on one line, also on phones */
+@media (max-width: 640px) {
+  #exams .section-title { flex-direction: row; align-items: baseline; flex-wrap: nowrap; gap: 10px; }
+  #exams .section-title h2 { white-space: nowrap; }
+  #exams .section-title span { white-space: nowrap; font-size: .82rem; text-align: right; }
+}
+@media (max-width: 360px) {
+  #exams .section-title h2 { font-size: 1.25rem; }
+  #exams .section-title span { font-size: .76rem; }
 }
 </style>
 
