@@ -2449,6 +2449,7 @@ window.SITE = {
       { id: "3m", months: 3, price: 199, label: "3 months", tag: "Best value", kinds: ["full", "quick", "topic"] }
     ],
     upiId: "9810288649@ptsbi",
+    upiNumber: "9810288649",   // the owner's UPI number (confirmed by the owner)
     payeeName: "",        // name shown in the UPI app
     whatsapp: "+91 99992 26964", // where students send the payment screenshot
     email: ""
@@ -6313,7 +6314,8 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
         (ACCESS.upiId ? '<div class="qr" id="qr" aria-label="UPI QR code"></div>' +
           '<p class="pay-or">Scan with any UPI app, or</p>' +
           '<a class="btn btn-mark pay-app" id="upi-app" href="' + upiLink(x) + '">Pay with a UPI app on this phone</a>' +
-          '<p class="upi-id"><span>or pay to UPI ID</span> <b>' + esc(ACCESS.upiId) + '</b> <button type="button" class="linkish" id="upi-copy">Copy</button></p>' : "") +
+          '<p class="upi-id"><span>or pay to UPI ID</span> <b>' + esc(ACCESS.upiId) + '</b> <button type="button" class="linkish" id="upi-copy">Copy</button></p>' +
+          (ACCESS.upiNumber ? '<p class="upi-id"><span>or to UPI number</span> <b>' + esc(ACCESS.upiNumber) + '</b> <button type="button" class="linkish" id="upi-copy-n">Copy</button></p>' : "") : "") +
         '<h3 class="pay-step"><span>2</span> Type the UPI reference number</h3>' +
         '<p class="hint">After paying, your UPI app shows a <b>12-digit UPI reference number</b> (also called UTR or UPI Ref No.).</p>' +
         '<div class="utr-row"><input id="utr" type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="12-digit UPI reference number">' +
@@ -6408,6 +6410,10 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     var copy = document.getElementById("upi-copy");
     if (copy) copy.onclick = function () {
       try { navigator.clipboard.writeText(ACCESS.upiId).then(function () { copy.textContent = "Copied"; }); } catch (e) { /* shown as text */ }
+    };
+    var copyN = document.getElementById("upi-copy-n");
+    if (copyN) copyN.onclick = function () {
+      try { navigator.clipboard.writeText(ACCESS.upiNumber).then(function () { copyN.textContent = "Copied"; }); } catch (e) { /* shown as text */ }
     };
     FB.db.collection("payments").where("uid", "==", ACCT.user.uid).get().then(function (q) {
       var last = q.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return b.at - a.at; })[0];
