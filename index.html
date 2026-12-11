@@ -2392,6 +2392,23 @@ footer.site .legal-links .thanks-pill .ic-tile svg.ico { width: 14px; height: 14
 .rr-jump input[type=range] { grid-area: range; width: 100%; accent-color: var(--band-2); min-width: 0; }
 .rr-jump input[type=number] { grid-area: num; width: 64px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: .9rem; text-align: center; }
 .rr-jump small { grid-area: at; color: var(--muted); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* PYQ Library: PDF-style scroller on the right edge */
+.rr-jump { display: none; }
+.rr-fast { position: fixed; right: 0; top: 96px; bottom: 96px; width: 34px; z-index: 35; touch-action: none; cursor: pointer; }
+.rr-track { position: absolute; right: 6px; top: 0; bottom: 0; width: 4px; border-radius: 4px; background: rgba(28, 44, 89, .12); opacity: 0; transition: opacity .2s; }
+.rr-thumb { position: absolute; right: 2px; top: 0; width: 12px; height: 52px; border-radius: 8px; background: linear-gradient(180deg, var(--band-1), var(--band-3));
+  border: 1.5px solid #c49b4f; box-shadow: 0 2px 6px rgba(18, 29, 56, .35); opacity: .55; transition: opacity .2s, width .15s; }
+.rr-fast.on .rr-thumb, .rr-fast:hover .rr-thumb { opacity: 1; }
+.rr-fast.on .rr-track { opacity: 1; }
+.rr-fast.drag .rr-thumb { width: 16px; }
+.rr-bubble { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); display: none; white-space: nowrap; text-align: right;
+  background: var(--band-2); color: #fff; padding: 6px 10px; border-radius: 10px; font-size: .9rem; box-shadow: 0 4px 12px rgba(18, 29, 56, .3); }
+.rr-bubble b { color: #f6cf6a; font-size: 1.05rem; }
+.rr-bubble small { display: block; color: #c9d1e6; font-size: .72rem; }
+.rr-fast.drag .rr-bubble { display: block; }
+.rr-reader .wrap { padding-right: 22px; }
+@media print { .rr-fast { display: none; } }
 </style>
 
   <header class="site">
@@ -7168,60 +7185,62 @@ window.CONCEPT_USES = {"4.2":{"t":71,"e":{"hpsc":23,"csir-net":7,"iit-jam":13,"t
     app.innerHTML = '<main class="exam-hued rr-reader" style="--hue:' + esc(e.hue) + '"><div class="wrap"><a class="back" href="#/read/' + esc(examId) + '">&larr; ' +
       esc(e.short || e.name) + " &middot; PYQ Library</a>" +
       '<div class="page-head"><h1>' + esc(s.name) + "</h1><p>" + s.total + " questions, in exam order &middot; " + esc(e.short || e.name) + "</p></div>" +
-      '<div class="rr-jump" id="rr-jump"><label for="rr-range">Go to question</label>' +
-      '<input type="range" id="rr-range" min="1" max="1" value="1" aria-label="Question number">' +
-      '<input type="number" id="rr-num" min="1" value="1" inputmode="numeric" aria-label="Type a question number"><small id="rr-at"></small></div>' +
+      '<div class="rr-fast" id="rr-fast" aria-hidden="true"><div class="rr-track"></div><div class="rr-thumb" id="rr-thumb"><span class="rr-bubble" id="rr-bubble"></span></div></div>' +
       '<div id="rr-box"></div><div id="rr-tail"></div><p class="rr-end"><a href="#/read/' + esc(examId) + '">&larr; All subjects</a></p></div></main>';
     var box = document.getElementById("rr-box"), tail = document.getElementById("rr-tail");
     wireJump(box);
     drawInParts(box, s.free, bookItem, 1, function () { restOf(s, box, tail, bookItem, s.free.length + 1); });
   }
 
-  // The scroller of a PYQ Library page: drag or type a question number to go straight to it;
-  // it follows the reading position, and grows as more questions load.
+  // The scroller of a PYQ Library page, like a PDF reader's: a handle on the right edge. Drag it
+  // (or tap the track) to go straight to a question; a bubble shows its number and paper. It follows
+  // the reading position, and covers more questions as they load.
   function wireJump(box) {
-    var range = document.getElementById("rr-range"), num = document.getElementById("rr-num"), at = document.getElementById("rr-at");
-    if (!range) return;
-    var here = location.hash, items = [];
-    var refresh = function () {
-      items = box.querySelectorAll(".rr-q");
-      var n = Math.max(1, items.length);
-      range.max = n; num.max = n;
-    };
-    var label = function (k) {
+    var fast = document.getElementById("rr-fast"), thumb = document.getElementById("rr-thumb"), bubble = document.getElementById("rr-bubble");
+    if (!fast) return;
+    var here = location.hash, items = box.getElementsByClassName("rr-q"), dragging = false, idle = null;
+    var place = function (k) {   // thumb at question k (1-based)
+      var n = items.length, room = fast.clientHeight - thumb.offsetHeight;
+      thumb.style.transform = "translateY(" + Math.round(n > 1 ? (k - 1) / (n - 1) * room : 0) + "px)";
       var el = items[k - 1];
-      at.textContent = "of " + items.length + (el ? " \u00b7 " + el.getAttribute("data-src") : "");
+      bubble.innerHTML = "<b>" + k + "</b> / " + n + (el ? "<small>" + esc(el.getAttribute("data-src") || "") + "</small>" : "");
     };
-    var go = function (k) {
-      k = Math.min(Math.max(1, k | 0), items.length);
-      var el = items[k - 1]; if (!el) return;
-      var bar = document.getElementById("rr-jump");
-      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 8);
-      range.value = k; num.value = k; label(k);
-      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var show = function () {
+      fast.classList.add("on"); clearTimeout(idle);
+      idle = setTimeout(function () { if (!dragging) fast.classList.remove("on"); }, 1500);
     };
-    var dragging = false;
-    range.addEventListener("pointerdown", function () { dragging = true; });
-    window.addEventListener("pointerup", function () { dragging = false; });
-    range.oninput = function () { num.value = range.value; label(+range.value); };
-    range.onchange = function () { go(+range.value); };
-    num.onchange = function () { go(+num.value); };
-    num.onkeydown = function (ev) { if (ev.key === "Enter") go(+num.value); };
-    new MutationObserver(function () { refresh(); label(+range.value || 1); }).observe(box, { childList: true });
+    var current = function () {
+      var k = 1;
+      for (var i = 0; i < items.length; i++) { if (items[i].getBoundingClientRect().top <= 90) k = i + 1; else break; }
+      return k;
+    };
+    var jumpTo = function (clientY) {
+      var r = fast.getBoundingClientRect(), n = items.length;
+      if (!n) return;
+      var f = Math.min(1, Math.max(0, (clientY - r.top - thumb.offsetHeight / 2) / Math.max(1, r.height - thumb.offsetHeight)));
+      var k = Math.round(f * (n - 1)) + 1;
+      window.scrollTo(0, items[k - 1].getBoundingClientRect().top + window.scrollY - 70);
+      place(k);
+    };
+    fast.addEventListener("pointerdown", function (ev) {
+      dragging = true; fast.classList.add("on", "drag");
+      try { fast.setPointerCapture(ev.pointerId); } catch (e) { /* older browsers */ }
+      jumpTo(ev.clientY); ev.preventDefault();
+    });
+    fast.addEventListener("pointermove", function (ev) { if (dragging) { jumpTo(ev.clientY); ev.preventDefault(); } });
+    var stop = function () { if (!dragging) return; dragging = false; fast.classList.remove("drag"); show(); };
+    fast.addEventListener("pointerup", stop);
+    fast.addEventListener("pointercancel", stop);
     var tick = null;
     var onScroll = function () {
-      if (location.hash !== here) { window.removeEventListener("scroll", onScroll); return; }
-      if (tick) return;
-      tick = setTimeout(function () {
-        tick = null;
-        if (dragging || document.activeElement === num) return;
-        var bar = document.getElementById("rr-jump"), top = (bar ? bar.getBoundingClientRect().bottom : 0) + 10, k = 1;
-        for (var i = 0; i < items.length; i++) { if (items[i].getBoundingClientRect().top <= top) k = i + 1; else break; }
-        range.value = k; num.value = k; label(k);
-      }, 120);
+      if (location.hash !== here || !document.body.contains(fast)) { window.removeEventListener("scroll", onScroll); return; }
+      show();
+      if (dragging || tick) return;
+      tick = setTimeout(function () { tick = null; place(current()); }, 80);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    refresh(); label(1);
+    new MutationObserver(function () { if (!dragging) place(current()); }).observe(box, { childList: true });
+    place(1);
   }
 
   // #/revise/<exam>: the master revision sheet, all subjects in one page.
