@@ -2491,6 +2491,29 @@ html.on-result main { padding-bottom: 120px; }
 html.on-result main { padding-bottom: 24px; }
 html.on-result #footer, html.on-result footer { padding-bottom: 96px; }
 @media (min-width: 401px) and (max-width: 640px) { table.scheme td:first-child { white-space: nowrap; } }
+
+/* Back and Home: two small, light buttons in the two bottom corners */
+.exit-bar { justify-content: space-between; padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 8px;
+  background: rgba(251, 249, 243, .9); box-shadow: 0 -2px 8px rgba(0, 0, 0, .05); }
+.exit-bar a { flex: 0 0 auto; max-width: none; padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: .88rem; gap: 6px; }
+.exit-bar .eb-back { background: var(--surface); color: #b3263e; border: 1.5px solid rgba(179, 38, 62, .55); animation: none; }
+.exit-bar .eb-back:hover, .exit-bar .eb-back:focus-visible { background: rgba(179, 38, 62, .06); }
+.exit-bar .eb-home { border-width: 1.5px; }
+.exit-bar .eb-home .ic-tile, .exit-bar .eb-home .tile { width: 20px; height: 20px; }
+[data-theme="dark"] .exit-bar { background: rgba(13, 20, 36, .9); }
+html.on-result #footer, html.on-result footer { padding-bottom: 70px; }
+
+/* Messages sit above the Back/Home bar, and are never cut off */
+html.on-result .notice { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 70; }
+.notice { z-index: 70; text-align: center; width: max-content; max-width: calc(100% - 32px); white-space: normal; }
+
+/* Between solutions: a gold dot with a fading half line, so each new question stands out */
+.sol { border-top: 0; position: relative; padding-top: 30px; }
+.sol::before { content: ""; position: absolute; top: 11px; left: 6px; width: 50%; height: 2px;
+  background: linear-gradient(90deg, #c49b4f, rgba(196, 155, 79, 0)); }
+.sol::after { content: ""; position: absolute; top: 6px; left: 0; width: 12px; height: 12px; border-radius: 50%;
+  background: #c49b4f; box-shadow: 0 0 0 3px rgba(196, 155, 79, .2); }
+.exit-bar .eb-back svg.ico { stroke: #b3263e; }
 </style>
 
   <header class="site">
