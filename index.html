@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-31d2b272b7";</script>
+<script>window.BUILD_V = "itisiddham-c9b74d6aca";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2529,6 +2529,14 @@ html[data-theme="dark"] header.site svg.logo-mark { background: linear-gradient(
 [data-theme="dark"] .exit-bar { background: rgba(20, 17, 13, .92); }
 [data-theme="dark"] .prog-card, [data-theme="dark"] .manual-pay { background: #1e1a15; border-color: #3a3328; }
 [data-theme="dark"] .home-fab { background: #2c251b; border-color: #e6c47c; color: #e6c47c; }
+
+/* PYQ Library: a gold dot and fading half line between questions; bigger question numbers */
+.rr-q { position: relative; margin-bottom: 30px; }
+.rr-q + .rr-q::before { content: ""; position: absolute; top: -17px; left: 12px; width: 50%; height: 2px;
+  background: linear-gradient(90deg, #c49b4f, rgba(196, 155, 79, 0)); }
+.rr-q + .rr-q::after { content: ""; position: absolute; top: -22px; left: 4px; width: 12px; height: 12px; border-radius: 50%;
+  background: #c49b4f; box-shadow: 0 0 0 3px rgba(196, 155, 79, .2); }
+.rr-src b { font-size: 1.35rem; font-family: "Playfair Display", Georgia, serif; color: var(--accent); margin-right: 4px; vertical-align: -0.08em; }
 </style>
 
   <header class="site">
