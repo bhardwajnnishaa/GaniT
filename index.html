@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-dadee96e36";</script>
+<script>window.BUILD_V = "itisiddham-230be306c1";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -7650,8 +7650,23 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         var tried = null;
         try { tried = sessionStorage.getItem("ts_upd"); sessionStorage.setItem("ts_upd", v); } catch (e) { /* no storage */ }
         if (tried === v) return;   // reloaded once for this version already; do not loop
-        if (navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); });
-        location.reload();
+        // Download the new page, save it where the offline helper serves it from, then reload into it.
+        var home = new URL("./", location.href).href;
+        fetch(home, { cache: "no-store", credentials: "same-origin" }).then(function (r) {
+          if (!r.ok) throw new Error("page " + r.status);
+          if (typeof caches === "undefined") return;
+          return caches.keys().then(function (ks) {
+            return Promise.all(ks.filter(function (k) { return k.indexOf("itisiddham-") === 0; })
+              .map(function (k) { return caches.open(k).then(function (c) { return c.put(home, r.clone()); }); }));
+          });
+        }).then(function () {
+          if (navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (g) { if (g) g.update(); });
+          if (/^#\/(test\/|unlock)/.test(location.hash)) { last = 0; return; }   // the student started a test meanwhile
+          location.reload();
+        }).catch(function () {
+          try { sessionStorage.removeItem("ts_upd"); } catch (e) { /* no storage */ }
+          last = 0;   // offline or interrupted: try again later
+        });
       }).catch(function () { busy = false; /* offline: try again later */ });
     }
     setTimeout(function () { check(true); }, 2500);
