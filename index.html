@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-3d765d22f8";</script>
+<script>window.BUILD_V = "itisiddham-0f0b6abb4e";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -7657,13 +7657,13 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         busy = false;
         var m = t.match(/var V = "([^"]+)"/), v = m && m[1];
         if (!v || v === window.BUILD_V) return;
-        if (/^#\/(test\/|unlock)/.test(location.hash) || document.querySelector(".razorpay-container")) { last = 0; return; }   // try again on leaving
+        if (updateBusy()) { last = 0; return; }   // try again a little later
         var tried = null;
         try { tried = sessionStorage.getItem("ts_upd"); sessionStorage.setItem("ts_upd", v); } catch (e) { /* no storage */ }
         if (tried === v) return;   // reloaded once for this version already; do not loop
         // Download the new page, save it where the offline helper serves it from, then reload into it.
         var home = new URL("./", location.href).href;
-        fetch(home, { cache: "no-store", credentials: "same-origin" }).then(function (r) {
+        fetch(home + "?fresh=" + Date.now(), { cache: "no-store", credentials: "same-origin" }).then(function (r) {
           if (!r.ok) throw new Error("page " + r.status);
           if (typeof caches === "undefined") return;
           return caches.keys().then(function (ks) {
@@ -7672,7 +7672,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
           });
         }).then(function () {
           if (navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (g) { if (g) g.update(); });
-          if (/^#\/(test\/|unlock)/.test(location.hash)) { last = 0; return; }   // the student started a test meanwhile
+          if (updateBusy()) { last = 0; return; }   // the student started a test or a payment meanwhile
           location.reload();
         }).catch(function () {
           try { sessionStorage.removeItem("ts_upd"); } catch (e) { /* no storage */ }
@@ -7680,7 +7680,19 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         });
       }).catch(function () { busy = false; /* offline: try again later */ });
     }
+    // Never reload during a test, while Razorpay's payment window is open, or while a payment
+    // reference is being typed. The plans page itself is fine: a fresh copy shows the newest way to pay.
+    function updateBusy() {
+      if (/^#\/test\//.test(location.hash)) return true;
+      if (document.querySelector(".razorpay-container")) return true;
+      var u = document.getElementById("utr");
+      if (u && String(u.value || "").trim()) return true;
+      try { if (localStorage.getItem("ts_rzp")) return true; } catch (e) { /* no storage */ }
+      return false;
+    }
     setTimeout(function () { check(true); }, 2500);
+    // While the plans page is open, look again every 30 s, so a waiting student gets the newest page.
+    setInterval(function () { if (document.visibilityState === "visible" && /^#\/unlock/.test(location.hash)) check(true); }, 30000);
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(false); });
     window.addEventListener("hashchange", function () { check(false); });
     setInterval(function () { if (document.visibilityState === "visible") check(false); }, 5 * 60000);
