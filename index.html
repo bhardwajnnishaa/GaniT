@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-225f13602d";</script>
+<script>window.BUILD_V = "itisiddham-7d8bef9a79";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2601,11 +2601,15 @@ html[data-theme="dark"] header.site svg.logo-mark { background: linear-gradient(
   .rr-tile2 small { font-size: .88rem; }
 }
 
-/* ---------- Owner's choice (option C): the reading serif everywhere ---------- */
-:root, :root[data-theme="dark"] { --f-body: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif; }
-body, button, input, select, textarea, td, th, .btn, .opt b, .explain b, .paper .meta { font-family: var(--f-body); }
 footer.site { padding-inline: 14px; }
 footer.site span { overflow-wrap: anywhere; }
+
+/* ---------- Owner's choice: the reading serif only in the sections above "Choose your exam" ---------- */
+.hero, .home-section.inside, .rr-sec, .home-section.free-pick {
+  --f-body: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  font-family: var(--f-body);
+}
+:is(.hero, .home-section.inside, .rr-sec, .home-section.free-pick) :is(button, select, input, td, th) { font-family: inherit; }
 </style>
 
   <header class="site">
