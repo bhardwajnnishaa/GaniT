@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-7d8bef9a79";</script>
+<script>window.BUILD_V = "itisiddham-bef298964e";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2610,6 +2610,18 @@ footer.site span { overflow-wrap: anywhere; }
   font-family: var(--f-body);
 }
 :is(.hero, .home-section.inside, .rr-sec, .home-section.free-pick) :is(button, select, input, td, th) { font-family: inherit; }
+
+/* ---------- Telegram band (home page) ---------- */
+.tg-band { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; text-decoration: none; color: inherit;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.tg-band:hover { border-color: #229ed9; }
+.tg-badge { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #229ed9; display: grid; place-items: center; }
+.tg-ico { width: 26px; height: 26px; fill: #fff; transform: translateX(-1px); }
+.tg-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.tg-text b { font-family: var(--f-display); font-size: 1.12rem; color: var(--ink); }
+.tg-text span { color: var(--muted); font-size: .95rem; line-height: 1.4; }
+.tg-go { flex: none; background: #229ed9; color: #fff; font-weight: 700; padding: 9px 16px; border-radius: 10px; }
+@media (max-width: 420px) { .tg-band { padding: 14px; gap: 12px; } .tg-go { padding: 8px 12px; } }
 </style>
 
   <header class="site">
@@ -2652,6 +2664,8 @@ window.SITE = {
     "Scores are saved on your own device."
   ],
   // Exam guide pages (made by tools/build-seo.js next to the online site), linked in the footer.
+  // The Telegram channel: daily solved questions. Shown on the home page, in the footer and on the exam pages.
+  telegram: { url: "https://t.me/itisiddham", handle: "@itisiddham" },
   guides: [
     { label: "IIT JAM", href: "/iit-jam-mathematics/" }, { label: "CSIR NET", href: "/csir-net-mathematics/" },
     { label: "GATE MA", href: "/gate-mathematics/" }, { label: "TIFR GS", href: "/tifr-mathematics/" },
@@ -4321,6 +4335,13 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         "</div></div></section>";
     }
 
+    // 2c. Telegram: a daily solved question, one tap to join.
+    if (SITE.telegram && SITE.telegram.url) {
+      html += '<section class="home-section"><a class="tg-band" href="' + esc(SITE.telegram.url) + '" target="_blank" rel="noopener">' +
+        '<span class="tg-badge"><svg class="tg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 4.2 2.9 11.3c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.2-2.1 4.6 3.4c.8.5 1.4.2 1.6-.8l3-14.2c.3-1.3-.5-1.8-1.5-1.4zM9.6 14.6l8.3-7.6c.4-.3-.1-.5-.6-.2L7.1 13.4"/></svg></span>' +
+        '<span class="tg-text"><b>Join our Telegram channel</b><span>A solved previous-year question every day: JAM, CSIR NET, GATE, TIFR, HPSC, MPPSC. ' + esc(SITE.telegram.handle || "") + '</span></span>' +
+        '<span class="tg-go">Join</span></a></section>';
+    }
     // 3. Exams: live ones (and featured upcoming ones) as cards; the rest in one "coming next" line.
     var cards = SITE.exams.filter(function (e) { return papersOf(e.id).length || e.featured; });
     var later = SITE.exams.filter(function (e) { return cards.indexOf(e) === -1; });
@@ -5844,6 +5865,8 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       "<span>" + lines.map(esc).join(" &middot; ") + "</span>" +
       '<span class="legal-links">&copy; 2026 ' + esc(SITE.name) +
       ' &middot; <a href="#/terms">Terms &amp; Privacy</a></span>' +
+      (SITE.telegram && SITE.telegram.url ? '<span class="legal-links">Daily questions on Telegram: <a href="' + esc(SITE.telegram.url) +
+        '" target="_blank" rel="noopener">' + esc(SITE.telegram.handle || "Join") + '</a></span>' : '') +
       (ONLINE && SITE.guides ? '<span class="legal-links">Exam guides: ' +
         SITE.guides.map(function (g) { return '<a href="' + esc(g.href) + '">' + esc(g.label) + '</a>'; }).join(" &middot; ") + '</span>' : '');
     initHelpBot();
