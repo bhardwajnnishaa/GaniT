@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-890d7bbf7f";</script>
+<script>window.BUILD_V = "itisiddham-5b28ea1c66";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2585,6 +2585,20 @@ html[data-theme="dark"] header.site svg.logo-mark { background: linear-gradient(
 @media (max-width: 360px) {
   #exams .section-title h2 { font-size: 1.25rem; }
   #exams .section-title span { font-size: .76rem; }
+}
+
+/* ---------- Readability (owner's request): secondary text near-black and a little larger ---------- */
+:root:not([data-theme="dark"]) { --muted: #1f2a44; }
+.free-panel > p, .rr-panel .rr-sub { font-size: 1.02rem; line-height: 1.55; }
+.card .sub, #exams .card-top .sub { font-size: .98rem; line-height: 1.45; }
+#exams .card .facts { font-size: .97rem; }
+.rr-subject h2 small { font-size: .9rem; }
+.rr-tile2 small { font-size: .9rem; }
+@media (max-width: 520px) {
+  .free-panel > p, .rr-panel .rr-sub { font-size: 1rem; }
+  .card .sub, #exams .card-top .sub { font-size: .96rem; }
+  #exams .card .facts { font-size: .95rem; }
+  .rr-tile2 small { font-size: .88rem; }
 }
 </style>
 
