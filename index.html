@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-4801c411b1";</script>
+<script>window.BUILD_V = "itisiddham-890d7bbf7f";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -12,12 +12,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="iti Siddham">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="description" content="Mathematics tests for IIT JAM, CSIR NET, TIFR GS, HPSC and MPPSC, with full solutions. Free tests work offline.">
+<meta name="description" content="Mathematics previous-year papers and mock tests with full solutions for IIT JAM, CSIR NET, GATE MA, TIFR GS, HPSC and MPPSC Assistant Professor. Start free.">
+<link rel="canonical" href="https://itisiddham.in/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="iti Siddham">
+<meta property="og:title" content="iti Siddham: Mathematics PYQ mock tests with solutions">
+<meta property="og:description" content="IIT JAM, CSIR NET, GATE MA, TIFR GS, HPSC and MPPSC mathematics previous-year papers as timed mock tests, with full solutions.">
+<meta property="og:url" content="https://itisiddham.in/">
+<meta property="og:image" content="https://itisiddham.in/icons/icon-512.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"iti Siddham","url":"https://itisiddham.in/","description":"Mathematics previous-year papers and mock tests with full solutions for IIT JAM, CSIR NET, GATE MA, TIFR GS, HPSC and MPPSC."}</script>
 <script>if (/(^|\.)github\.io$/.test(location.hostname)) location.replace("https://itisiddham.in/" + location.hash);</script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
 </head>
 <body>
-<title>iti Siddham</title>
+<title>iti Siddham: IIT JAM, CSIR NET, GATE, TIFR, HPSC, MPPSC Maths Mock Tests</title>
 <style>/* latin */
 @font-face {
   font-family: 'Playfair Display';
@@ -2618,6 +2626,12 @@ window.SITE = {
   footerLines: [
     "iti Siddham — अभ्यासात् सिद्धिः (Perfection comes through practice.)",
     "Scores are saved on your own device."
+  ],
+  // Exam guide pages (made by tools/build-seo.js next to the online site), linked in the footer.
+  guides: [
+    { label: "IIT JAM", href: "/iit-jam-mathematics/" }, { label: "CSIR NET", href: "/csir-net-mathematics/" },
+    { label: "GATE MA", href: "/gate-mathematics/" }, { label: "TIFR GS", href: "/tifr-mathematics/" },
+    { label: "HPSC", href: "/hpsc-assistant-professor-mathematics/" }, { label: "MPPSC", href: "/mppsc-assistant-professor-mathematics/" }
   ],
 
   // Home page sections.
@@ -5805,7 +5819,9 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
     document.getElementById("footer").innerHTML = '<div class="foot-bar" id="foot-bar"></div>' +
       "<span>" + lines.map(esc).join(" &middot; ") + "</span>" +
       '<span class="legal-links">&copy; 2026 ' + esc(SITE.name) +
-      ' &middot; <a href="#/terms">Terms &amp; Privacy</a></span>';
+      ' &middot; <a href="#/terms">Terms &amp; Privacy</a></span>' +
+      (ONLINE && SITE.guides ? '<span class="legal-links">Exam guides: ' +
+        SITE.guides.map(function (g) { return '<a href="' + esc(g.href) + '">' + esc(g.label) + '</a>'; }).join(" &middot; ") + '</span>' : '');
     initHelpBot();
     setupViewMode();
     // A Home button on every page (except the home page itself).

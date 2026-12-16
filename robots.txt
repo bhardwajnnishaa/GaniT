@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://itisiddham.in/sitemap.xml
