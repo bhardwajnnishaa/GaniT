@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-df37dc46fc";</script>
+<script>window.BUILD_V = "itisiddham-47b58146aa";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2611,11 +2611,12 @@ footer.site span { overflow-wrap: anywhere; }
 }
 :is(.hero, .home-section.inside, .rr-sec, .home-section.free-pick) :is(button, select, input, td, th) { font-family: inherit; }
 
-/* ---------- Telegram button (footer, after the Mobile/Desktop mode bar) ---------- */
-footer.site .tg-btn { justify-self: center; display: inline-flex; align-items: center; gap: 8px; margin: 4px auto 6px;
-  background: #229ed9; color: #fff; font-weight: 700; text-decoration: none; padding: 10px 18px; border-radius: 12px; }
-footer.site .tg-btn:hover { background: #1b8cc2; }
-footer.site .tg-btn .tg-ico { width: 20px; height: 20px; fill: #fff; }
+/* ---------- Telegram button (footer, after the Mobile/Desktop mode bar): the site's gold and navy ---------- */
+#footer .tg-btn { justify-self: center; display: inline-flex; align-items: center; gap: 8px; margin: 4px auto 6px;
+  background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); color: #141f3a; font-weight: 700; text-decoration: none;
+  padding: 10px 18px; border-radius: 12px; border: 1px solid rgba(120, 92, 30, .35); box-shadow: 0 4px 12px rgba(120, 92, 30, .18); }
+#footer .tg-btn:hover { filter: brightness(1.05); }
+#footer .tg-btn .tg-ico { width: 20px; height: 20px; fill: #1c2c59; }
 </style>
 
   <header class="site">
