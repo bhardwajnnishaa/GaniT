@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-47b58146aa";</script>
+<script>window.BUILD_V = "itisiddham-88855402ba";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2617,12 +2617,38 @@ footer.site span { overflow-wrap: anywhere; }
   padding: 10px 18px; border-radius: 12px; border: 1px solid rgba(120, 92, 30, .35); box-shadow: 0 4px 12px rgba(120, 92, 30, .18); }
 #footer .tg-btn:hover { filter: brightness(1.05); }
 #footer .tg-btn .tg-ico { width: 20px; height: 20px; fill: #1c2c59; }
+
+/* My progress: big and easy to find (a student could not see the small link). */
+a.prog-big { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: 16px; text-decoration: none;
+  background: #1c2c59; color: #fff; border: 2px solid var(--gold-1); box-shadow: 0 6px 20px rgba(28, 44, 89, .18); }
+a.prog-big:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(28, 44, 89, .26); }
+a.prog-big .ic-tile { width: 3rem; height: 3rem; font-size: 1.2rem; background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); color: #1c2c59; border-radius: 12px; }
+a.prog-big .pb-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+a.prog-big .pb-text b { font-size: 1.35rem; color: #fff; }
+a.prog-big .pb-text small { font-size: 1rem; color: #e8ecf6; }
+a.prog-big .pb-go { flex: none; padding: 10px 18px; border-radius: 999px; font-weight: 800; font-size: 1.02rem;
+  background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); color: #141f3a; }
+@media (max-width: 560px) {
+  a.prog-big { padding: 14px 14px; gap: 12px; }
+  a.prog-big .ic-tile { width: 2.5rem; height: 2.5rem; }
+  a.prog-big .pb-text b { font-size: 1.18rem; }
+  a.prog-big .pb-text small { font-size: .92rem; }
+  a.prog-big .pb-go { padding: 8px 12px; font-size: .92rem; }
+}
+a.prog-big .ic-tile svg.ico { stroke: #1c2c59; stroke-width: 2.4; }
+.home > .wrap > .home-section:has(> a.prog-big) { margin-top: 18px; }
+/* Phones: the header has no room, so the big card on home carries My progress. */
+@media (max-width: 560px) { .head-actions a.prog-btn { display: none; } }
+.sync-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--card, #fff); border: 1px solid rgba(28, 44, 89, .18); font-size: 1rem; line-height: 1.5; color: var(--ink); }
+.sync-note.ok { border-color: rgba(30, 130, 76, .35); }
+.sync-note a { font-weight: 700; }
 </style>
 
   <header class="site">
     <div class="wrap">
       <a class="logo" href="#/" id="logo"></a>
       <div class="head-actions">
+        <a class="btn btn-ghost acct-btn prog-btn" href="#/progress" aria-label="My progress"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6.5 16.5v-4"/><path d="M11 16.5V8.5"/><path d="M15.5 16.5v-6"/><path d="m5.5 9.5 4.5-4 4 3 5-5"/></svg><span>My progress</span></a>
         <button class="btn btn-ghost icon-btn" id="theme" type="button" aria-label="Switch light or dark theme"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
         <a class="btn btn-ghost" href="#/">All exams</a>
       </div>
@@ -2656,7 +2682,7 @@ window.SITE = {
   intro: "Exam-standard mathematics practice for IIT JAM, CSIR NET, GATE, TIFR and Assistant Professor exams. Take full papers in the real exam pattern. Sharpen your concepts with short tests. Learn from every solution, step by step.",
   footerLines: [
     "iti Siddham — अभ्यासात् सिद्धिः (Perfection comes through practice.)",
-    "Scores are saved on your own device."
+    "Your progress is saved automatically."
   ],
   // Exam guide pages (made by tools/build-seo.js next to the online site), linked in the footer.
   // The Telegram channel: daily solved questions. Shown on the home page, in the footer and on the exam pages.
@@ -3739,9 +3765,142 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       if (value === undefined) return JSON.parse(localStorage.getItem(key));
       if (value === null) localStorage.removeItem(key);
       else localStorage.setItem(key, JSON.stringify(value));
+      syncMark(key, value);
     } catch (e) {
       return null;
     }
+  }
+
+  // ---------- progress sync: scores, streak, mistakes and saved questions follow the account ----------
+  // Every change is saved on this device at once and copied to the student's account a few seconds later.
+  // Each key is one small record (users/<uid>/progress/<key>) with its value and the time it changed.
+  // The newer copy wins; the streak days and the score history are joined, so nothing is lost.
+  var SYNC_RE = /^ts_(result|attempt|hist|practice)_[A-Za-z0-9_.-]+$|^ts_(days|mistakes|saved)$/;
+  var SYNC = { timer: null, due: 0, pulled: false, quiet: false, busy: null, uid: "" };
+  function syncGet(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
+  function syncPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } }
+  function syncMark(key, value) {
+    if (SYNC.quiet || !SYNC_RE.test(key)) return;
+    var t = syncGet("ts_sync_t"), d = syncGet("ts_sync_dirty");
+    if (!t[key] && (value === null || (value && typeof value === "object" && !Object.keys(value).length))) return;   // nothing to keep yet
+    t[key] = Date.now(); d[key] = 1;
+    syncPut("ts_sync_t", t); syncPut("ts_sync_dirty", d);
+    syncSoon(/^ts_attempt_/.test(key) ? 30000 : 3000);
+  }
+  function syncSoon(ms) {
+    if (typeof ONLINE === "undefined" || !ONLINE) return;
+    var due = Date.now() + ms;
+    if (SYNC.timer && SYNC.due <= due) return;
+    clearTimeout(SYNC.timer);
+    SYNC.due = due;
+    SYNC.timer = setTimeout(function () { SYNC.timer = null; syncFlush(); }, ms);
+  }
+  function syncFlush() {
+    if (!FB) return Promise.resolve();
+    var dirty = Object.keys(syncGet("ts_sync_dirty"));
+    if (!ACCT.user) {
+      if (!dirty.length && !syncHasLocal()) return Promise.resolve();
+      // The website makes its invisible account the first time there is progress to keep.
+      if (!appMode()) ensureAccount().then(function () { syncSoon(500); }, function () {});
+      return Promise.resolve();
+    }
+    if (!dirty.length || !SYNC.pulled || SYNC.busy) return SYNC.busy || Promise.resolve();
+    var meta = syncGet("ts_sync_t"), col = FB.db.collection("users").doc(ACCT.user.uid).collection("progress");
+    var sent = {}, batch = FB.db.batch();
+    dirty.slice(0, 400).forEach(function (k) {
+      if (!SYNC_RE.test(k)) return;
+      var raw = null;
+      try { raw = localStorage.getItem(k); } catch (e) { /* blocked */ }
+      var t = meta[k] || Date.now();
+      sent[k] = t;
+      batch.set(col.doc(k), { v: raw === null ? "" : raw, t: t, d: raw === null });
+    });
+    SYNC.busy = batch.commit().then(function () {
+      var d = syncGet("ts_sync_dirty"), m = syncGet("ts_sync_t");
+      Object.keys(sent).forEach(function (k) { if ((m[k] || 0) <= sent[k]) delete d[k]; });
+      syncPut("ts_sync_dirty", d);
+      SYNC.busy = null;
+      if (Object.keys(d).length) syncSoon(1000);
+    }, function () { SYNC.busy = null; syncSoon(60000); });
+    return SYNC.busy;
+  }
+  function syncHasLocal() {
+    try { for (var i = 0; i < localStorage.length; i++) if (SYNC_RE.test(localStorage.key(i))) return true; } catch (e) { /* blocked */ }
+    return false;
+  }
+  // Joined lists: the streak days and the score history of a test.
+  function syncJoin(key, a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return null;
+    if (key === "ts_days") {
+      var set = {};
+      a.concat(b).forEach(function (x) { set[x] = 1; });
+      return Object.keys(set).sort().slice(-400);
+    }
+    var seen = {}, out = [];
+    a.concat(b).forEach(function (x) {
+      var id = x && (x.date || 0) + ":" + x.score;
+      if (x && !seen[id]) { seen[id] = 1; out.push(x); }
+    });
+    return out.sort(function (x, y) { return (x.date || 0) - (y.date || 0); }).slice(-30);
+  }
+  // On sign-in: bring the account's progress to this device, then send up what only this device has.
+  function syncPull(user) {
+    SYNC.pulled = false;
+    SYNC.uid = user.uid;
+    FB.db.collection("users").doc(user.uid).collection("progress").get().then(function (q) {
+      if (!ACCT.user || ACCT.user.uid !== user.uid) return;
+      var meta = syncGet("ts_sync_t"), dirty = syncGet("ts_sync_dirty"), seen = {}, changed = false;
+      var openTest = (/^#\/test\/(.+)$/.exec(location.hash) || [])[1];
+      SYNC.quiet = true;
+      q.forEach(function (doc) {
+        var k = doc.id, r = doc.data() || {};
+        if (!SYNC_RE.test(k)) return;
+        seen[k] = 1;
+        var raw = null;
+        try { raw = localStorage.getItem(k); } catch (e) { /* blocked */ }
+        var lt = meta[k] || 0, rt = +r.t || 0;
+        if ((k === "ts_days" || /^ts_hist_/.test(k)) && raw !== null && !r.d) {
+          var joined = null;
+          try { joined = syncJoin(k, JSON.parse(raw), JSON.parse(r.v)); } catch (e) { /* unreadable copy */ }
+          if (joined) {
+            var j = JSON.stringify(joined);
+            if (j !== raw) { localStorage.setItem(k, j); changed = true; }
+            meta[k] = Math.max(lt, rt);
+            if (j !== r.v) dirty[k] = 1;
+            return;
+          }
+        }
+        if (k === "ts_attempt_" + openTest) { dirty[k] = 1; return; }   // never change a test that is open on screen
+        if (rt > lt) {
+          if (r.d) { if (raw !== null) { localStorage.removeItem(k); changed = true; } }
+          else if (r.v !== raw) { localStorage.setItem(k, r.v); changed = true; }
+          meta[k] = rt;
+          delete dirty[k];
+        } else if (lt > rt) dirty[k] = 1;
+      });
+      // Progress made on this device before the account had any copy of it.
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (SYNC_RE.test(key) && !seen[key]) { dirty[key] = 1; if (!meta[key]) meta[key] = 1; }
+      }
+      SYNC.quiet = false;
+      syncPut("ts_sync_t", meta); syncPut("ts_sync_dirty", dirty);
+      SYNC.pulled = true;
+      syncFlush();
+      if (changed && started && !/^#\/test\//.test(location.hash)) route();
+    }).catch(function () {
+      SYNC.quiet = false;
+      if (ACCT.user && ACCT.user.uid === user.uid) setTimeout(function () { syncPull(user); }, 30000);
+    });
+  }
+  // Signing out: everything is sent first, then this device forgets that account's progress.
+  function syncForget() {
+    var drop = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) if (SYNC_RE.test(localStorage.key(i))) drop.push(localStorage.key(i));
+      drop.forEach(function (k) { localStorage.removeItem(k); });
+      localStorage.removeItem("ts_sync_t"); localStorage.removeItem("ts_sync_dirty");
+    } catch (e) { /* blocked */ }
   }
 
   // ---------- icons: gold line drawings, shown on a navy tile (tile) or plain inside buttons (ico) ----------
@@ -3755,6 +3914,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
     time: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V9.8"/><path d="M10 2.8h4"/><path d="m18 6.5 1.4-1.4"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 3.8"/><path d="M12 17.3h.01"/>',
     offline: '<path d="M7 18h10a4 4 0 0 0 .7-7.9A6 6 0 0 0 6.3 9 4.5 4.5 0 0 0 7 18z"/><path d="M4 4l16 16"/>',
+    progress: '<path d="M4 20h16"/><path d="M6.5 16.5v-4"/><path d="M11 16.5V8.5"/><path d="M15.5 16.5v-6"/><path d="m5.5 9.5 4.5-4 4 3 5-5"/>',
     thanks: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m6 6 2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>'
   };
   function ico(name, cls) {
@@ -4261,6 +4421,20 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       formulaOfTheDay() +
       "</section>";
 
+    // 1b. My progress: a big card, so students find their scores at once.
+    var begun = papers.filter(function (p) { var t = testStatus(p); return t.done || t.inProgress; });
+    if (begun.length) {
+      var nDone = begun.filter(function (p) { return testStatus(p).done; }).length;
+      var nMiss = live.reduce(function (a, e) { return a + countRefs("mistakes", e.id); }, 0);
+      var sk = streakInfo().n;
+      html += '<section class="home-section" aria-label="My progress"><a class="prog-big" href="#/progress">' +
+        tile("progress") + '<span class="pb-text"><b>My progress</b><small>' +
+        nDone + (nDone === 1 ? " test" : " tests") + " done" +
+        (sk ? " &middot; " + sk + "-day streak" : "") +
+        (nMiss ? " &middot; " + nMiss + (nMiss === 1 ? " mistake" : " mistakes") + " to revise" : "") +
+        '</small></span><span class="pb-go">Open &rarr;</span></a></section>';
+    }
+
     // 2. What is inside: every live exam in one table, counted from the papers.
     if (live.length) {
       var tot = { q: 0, full: 0, quick: 0, topic: 0, free: 0 };
@@ -4538,13 +4712,13 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       "<li><b>Email and name</b>: only if you save your plan to Google or email.</li>" +
       "<li><b>Plan details</b>: plan, amount, dates and who gave it.</li>" +
       "<li><b>Sign-in times</b>: only to apply the two-device limit.</li>" +
+      "<li><b>Your progress</b>: scores, answers, streak, mistakes and saved questions, saved with your account so they follow you to another device. Only you can read them.</li>" +
       "<li><b>Payment messages</b> you send on WhatsApp: used only to check your payment.</li></ul>" +
       "<h2>9. Privacy: what we do not keep</h2><ul>" +
-      "<li>Your <b>answers, scores, progress and saved questions</b> stay on <b>your own device</b>. They are not sent to us.</li>" +
       "<li>We never see your bank, card or UPI PIN details. The payment happens in your own UPI app.</li>" +
       "<li>No advertising. We never sell or share your details with anyone.</li></ul>" +
       "<h2>10. Where your data is kept</h2><ul>" +
-      "<li>Account and plan details are stored securely with Google Firebase. The website is served by Vercel, which keeps standard technical logs.</li>" +
+      "<li>Account, plan and progress details are stored securely with Google Firebase. The website is served by Vercel, which keeps standard technical logs.</li>" +
       "<li>To see or delete your account details, message us on WhatsApp " + wa + ".</li></ul>" +
 
       "<h2>11. Changes and contact</h2><ul>" +
@@ -4904,6 +5078,15 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       }).join("") + "</table></div>";
   }
 
+  // Where the progress is kept, in one line, with the way to carry it to another device.
+  function syncNote() {
+    if (!ONLINE) return '<p class="sync-note">Your progress is saved on this device.</p>';
+    if (ACCT.user && !ACCT.anon && ACCT.email)
+      return '<p class="sync-note ok">&#10003; Saved automatically to <b>' + esc(ACCT.email) + "</b>. Sign in with this email on any phone or laptop to see it there.</p>";
+    return '<p class="sync-note">&#10003; Saved automatically on this device. To see it on another phone or laptop, ' +
+      '<a href="#/account">save it to your Google account or email</a> once.</p>';
+  }
+
   // Every test this student has started or finished, grouped by exam.
   function viewProgress() {
     var groups = SITE.exams.map(function (e) {
@@ -4914,7 +5097,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
     }).filter(function (g) { return g.list.length; });
     // Kept short: the streak, practice lists, then one compact line per test.
     var html = '<main><div class="wrap prog-page"><a class="back" href="#/">&larr; All exams</a>' +
-      '<div class="page-head"><h1>My progress</h1></div>' + streakStrip();
+      '<div class="page-head"><h1>My progress</h1></div>' + syncNote() + streakStrip();
     var prac = SITE.exams.map(function (e) {
       return { e: e, miss: countRefs("mistakes", e.id), saved: countRefs("saved", e.id) };
     }).filter(function (x) { return x.miss || x.saved; });
@@ -5713,9 +5896,9 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         a: 'Tap the ' + tile("star", "off") + ' beside any question, in a test or in its solutions. Your saved questions are in <a href="#/progress">My progress</a>. You can read them with answers, or practise them as a test.' },
       { k: ["resume", "close", "closed", "continue", "saved", "lost", "lose", "delete", "deleted", "clear", "gone", "internet", "offline", "network", "phone", "device", "laptop", "data"],
         chip: "Is my progress saved?",
-        a: "Yes. Your answers are saved on this device as you go. If you close the page, open the same test again and tap <b>Resume</b>. After your first visit with internet, the <b>free tests work offline</b> too. Paid tests, payment and WhatsApp need internet. Scores stay on this device and browser, so clearing browser data removes them." },
-      { k: ["progress", "streak", "history", "score", "scores", "result", "results", "report", "accuracy", "subject"],
-        a: '<a href="#/progress">My progress</a> shows every test you started or finished, your daily streak, and your accuracy in each subject. Open any result for its solutions and the time you spent on each question.' },
+        a: "Yes. Your answers are saved on this device as you go. If you close the page, open the same test again and tap <b>Resume</b>. After your first visit with internet, the <b>free tests work offline</b> too. Paid tests, payment and WhatsApp need internet. Your scores and progress are also saved with your account. To see them on another device, save your plan to Google or email once, then sign in there." },
+      { k: ["progress", "streak", "sync", "lost", "history", "score", "scores", "result", "results", "report", "accuracy", "subject"],
+        a: '<a href="#/progress">My progress</a> shows every test you started or finished, your daily streak, and your accuracy in each subject. Open any result for its solutions and the time you spent on each question. It is saved automatically. On a new phone or laptop, sign in with the same Google account or email and your progress comes back.' },
       { k: ["timer", "submit", "palette", "review", "instructions", "attempt", "reattempt", "re attempt", "works"],
         chip: "How a test works",
         a: "Each test runs on the real exam timer. It submits itself when time runs out. Use <b>Review</b> to mark a question and the palette to jump between questions. On the last question, <b>Finish &amp; submit</b> shows a summary first. You can re-attempt any test, and every attempt is kept." },
@@ -5724,7 +5907,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       { k: ["doubt", "solve", "explain", "solution", "samajh", "understand", "question", "answer", "help me"],
         a: "Every test has a full solution for each question. Open the result and tap <b>Review solutions</b>. If a solution is still unclear, send the test name and question number" + (wa ? " on " + wa : "") + ". We reply as soon as we can." },
       { k: ["terms", "privacy", "policy", "refund", "screenshot", "screenshots", "copyright", "rules", "personal", "delete my"],
-        a: 'A plan is for one student, on up to two devices. Screenshots, photos, copying and sharing of paid tests are not allowed, and every page carries your Student ID. Answers and scores stay on your own device. Full details: <a href="#/terms">Terms of Use and Privacy Policy</a>.' },
+        a: 'A plan is for one student, on up to two devices. Screenshots, photos, copying and sharing of paid tests are not allowed, and every page carries your Student ID. Your scores and progress are saved with your account and follow you to another device. Full details: <a href="#/terms">Terms of Use and Privacy Policy</a>.' },
       { k: ["install", "app", "home", "screen", "android", "apk", "download", "iphone", "ios"],
         a: "Tap <b>" + tile("install") + " Add to Home screen</b> at the bottom of any page. On Android Chrome it installs in one tap. On iPhone, use Safari: tap Share, then <b>Add to Home Screen</b>. It opens like an app, and the free tests work without internet." },
       { k: ["contact", "whatsapp", "call", "number", "email", "talk", "baat", "support"],
@@ -6090,6 +6273,8 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       ACCT.payments = true;
     }
     document.documentElement.classList.add("online-mode");
+    // Leaving the page or switching apps: send what is waiting at once.
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") syncFlush(); });
     installTip();
     accountButton();
     auth.getRedirectResult().catch(function () { /* shown on the sign-in page if it matters */ });
@@ -6098,7 +6283,9 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       ACCT.user = user;
       if (!user) {
         ACCT.email = ""; ACCT.sid = ""; ACCT.anon = false; ACCT.kinds = {}; ACCT.ready = true; ACCT.admin = false; ACCT.authTime = 0;
+        SYNC.pulled = false;
         accountButton(); if (PAINT_MARK) PAINT_MARK("");
+        if (!appMode() && syncHasLocal()) syncSoon(1500);
         if (started) route();
         return;
       }
@@ -6107,6 +6294,7 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       ACCT.email = user.email || "";
       ACCT.sid = user.uid.slice(0, 8).toUpperCase();
       accountButton();
+      syncPull(user);
       // Recording this device can fail on a weak network: try again, and load the plan in any case.
       (function attempt(n) {
         registerDevice(user).then(function () { watchAccount(user); }).catch(function () {
@@ -6492,10 +6680,10 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       '<p>' + (ACCT.admin ? "" : '<a class="btn btn-mark" href="#/unlock">' + (hasPlan ? "Extend your plan" : "Choose a plan") + "</a>") +
       (ACCT.anon ? "" : ' <button class="btn btn-ghost" id="sign-out" type="button">Sign out</button>') + "</p>" +
       (ACCT.anon
-        ? '<div class="save-box"><h3>Use your plan in the app or on another device</h3>' +
-          "<p class=\"hint\">Your plan is kept on this browser. To use it in the " + esc(SITE.name) + " app, on your home-screen icon or on a second device " +
+        ? '<div class="save-box"><h3>Use your plan and progress in the app or on another device</h3>' +
+          "<p class=\"hint\">Your plan and your progress are kept on this browser. To use them in the " + esc(SITE.name) + " app, on your home-screen icon or on a second device " +
           "(up to two at once), save it to your Google account or your email.</p>" +
-          '<p class="keep-line">Your Student ID <b class="sid-inline">' + esc(ACCT.sid) + "</b> and your plan stay the same.</p>" +
+          '<p class="keep-line">Your Student ID <b class="sid-inline">' + esc(ACCT.sid) + "</b>, your plan and your progress stay the same.</p>" +
           (IN_APP ? "" : '<button class="btn btn-google" id="ln-g" type="button">' + G_ICON + "<span>Save with Google</span></button>" +
             '<div class="or-line"><span>or with your email</span></div>') +
           '<div class="email-form"><label for="ln-em">Email</label><input id="ln-em" type="email" autocomplete="email" placeholder="you@example.com">' +
@@ -6524,7 +6712,8 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
     var so = document.getElementById("sign-out");
     if (so) so.onclick = function () {
       if (stopWatch) { stopWatch(); stopWatch = null; }
-      FB.auth.signOut().then(function () { location.hash = "#/"; location.reload(); });
+      syncFlush().then(function () { return FB.auth.signOut(); })
+        .then(function () { syncForget(); location.hash = "#/"; location.reload(); });
     };
     if (ACCT.anon) wireSave();
     showPayStatus();
