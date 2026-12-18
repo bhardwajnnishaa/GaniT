@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
-<script>window.BUILD_V = "itisiddham-88855402ba";</script>
+<script>window.BUILD_V = "itisiddham-77ebb2ae28";</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2618,28 +2618,23 @@ footer.site span { overflow-wrap: anywhere; }
 #footer .tg-btn:hover { filter: brightness(1.05); }
 #footer .tg-btn .tg-ico { width: 20px; height: 20px; fill: #1c2c59; }
 
-/* My progress: big and easy to find (a student could not see the small link). */
-a.prog-big { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: 16px; text-decoration: none;
-  background: #1c2c59; color: #fff; border: 2px solid var(--gold-1); box-shadow: 0 6px 20px rgba(28, 44, 89, .18); }
-a.prog-big:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(28, 44, 89, .26); }
-a.prog-big .ic-tile { width: 3rem; height: 3rem; font-size: 1.2rem; background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); color: #1c2c59; border-radius: 12px; }
-a.prog-big .pb-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-a.prog-big .pb-text b { font-size: 1.35rem; color: #fff; }
-a.prog-big .pb-text small { font-size: 1rem; color: #e8ecf6; }
-a.prog-big .pb-go { flex: none; padding: 10px 18px; border-radius: 999px; font-weight: 800; font-size: 1.02rem;
+/* My progress: easy to find, but quieter than the section headings. */
+a.prog-big { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; text-decoration: none;
+  background: var(--surface); color: var(--ink); border: 1.5px solid var(--gold-1); box-shadow: 0 2px 8px rgba(28, 44, 89, .08); }
+a.prog-big:hover { box-shadow: 0 4px 14px rgba(28, 44, 89, .14); }
+a.prog-big .ic-tile { width: 2.2rem; height: 2.2rem; font-size: 1rem; border-radius: 9px; }
+a.prog-big .pb-text { flex: 1; display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
+a.prog-big .pb-text b { font-size: 1.05rem; color: var(--ink); }
+a.prog-big .pb-text b { flex: none; }
+a.prog-big .pb-text small { font-size: .9rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+a.prog-big .pb-go { flex: none; padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: .9rem;
   background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); color: #141f3a; }
-@media (max-width: 560px) {
-  a.prog-big { padding: 14px 14px; gap: 12px; }
-  a.prog-big .ic-tile { width: 2.5rem; height: 2.5rem; }
-  a.prog-big .pb-text b { font-size: 1.18rem; }
-  a.prog-big .pb-text small { font-size: .92rem; }
-  a.prog-big .pb-go { padding: 8px 12px; font-size: .92rem; }
-}
-a.prog-big .ic-tile svg.ico { stroke: #1c2c59; stroke-width: 2.4; }
 .home > .wrap > .home-section:has(> a.prog-big) { margin-top: 18px; }
-/* Phones: the header has no room, so the big card on home carries My progress. */
+@media (max-width: 560px) { a.prog-big { gap: 10px; padding: 9px 12px; } a.prog-big .ic-tile { width: 1.9rem; height: 1.9rem; } a.prog-big .pb-text { gap: 8px; } a.prog-big .pb-text b { font-size: 1rem; } a.prog-big .pb-text small { font-size: .85rem; } a.prog-big .pb-go { padding: 5px 10px; font-size: .85rem; } }
+@media (max-width: 480px) { a.prog-big .pb-text small { display: none; } }
+/* Phones: the header has no room, so the card on home carries My progress. */
 @media (max-width: 560px) { .head-actions a.prog-btn { display: none; } }
-.sync-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--card, #fff); border: 1px solid rgba(28, 44, 89, .18); font-size: 1rem; line-height: 1.5; color: var(--ink); }
+.sync-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid rgba(28, 44, 89, .18); font-size: 1rem; line-height: 1.5; color: var(--ink); }
 .sync-note.ok { border-color: rgba(30, 130, 76, .35); }
 .sync-note a { font-weight: 700; }
 </style>
@@ -4421,20 +4416,6 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
       formulaOfTheDay() +
       "</section>";
 
-    // 1b. My progress: a big card, so students find their scores at once.
-    var begun = papers.filter(function (p) { var t = testStatus(p); return t.done || t.inProgress; });
-    if (begun.length) {
-      var nDone = begun.filter(function (p) { return testStatus(p).done; }).length;
-      var nMiss = live.reduce(function (a, e) { return a + countRefs("mistakes", e.id); }, 0);
-      var sk = streakInfo().n;
-      html += '<section class="home-section" aria-label="My progress"><a class="prog-big" href="#/progress">' +
-        tile("progress") + '<span class="pb-text"><b>My progress</b><small>' +
-        nDone + (nDone === 1 ? " test" : " tests") + " done" +
-        (sk ? " &middot; " + sk + "-day streak" : "") +
-        (nMiss ? " &middot; " + nMiss + (nMiss === 1 ? " mistake" : " mistakes") + " to revise" : "") +
-        '</small></span><span class="pb-go">Open &rarr;</span></a></section>';
-    }
-
     // 2. What is inside: every live exam in one table, counted from the papers.
     if (live.length) {
       var tot = { q: 0, full: 0, quick: 0, topic: 0, free: 0 };
@@ -4465,6 +4446,20 @@ window.CONCEPT_USES = {"4.2":{"t":72,"e":{"hpsc":23,"csir-net":7,"iit-jam":14,"t
         (live.length > 1 ? '<tfoot><tr><th scope="row">Total</th>' + tcell(tot.q) + tcell(tot.full) + tcell(tot.quick) +
           tcell(tot.topic) + tcell(tot.free) + "</tr></tfoot>" : "") +
         "</table></div></section>";
+    }
+
+    // 2. My progress: a big card, so students find their scores at once.
+    var begun = papers.filter(function (p) { var t = testStatus(p); return t.done || t.inProgress; });
+    if (begun.length) {
+      var nDone = begun.filter(function (p) { return testStatus(p).done; }).length;
+      var nMiss = live.reduce(function (a, e) { return a + countRefs("mistakes", e.id); }, 0);
+      var sk = streakInfo().n;
+      html += '<section class="home-section" aria-label="My progress"><a class="prog-big" href="#/progress">' +
+        tile("progress") + '<span class="pb-text"><b>My progress</b><small>' +
+        nDone + (nDone === 1 ? " test" : " tests") + " done" +
+        (sk ? " &middot; " + sk + "-day streak" : "") +
+        (nMiss ? " &middot; " + nMiss + (nMiss === 1 ? " mistake" : " mistakes") + " to revise" : "") +
+        '</small></span><span class="pb-go">Open &rarr;</span></a></section>';
     }
 
     // 2a. Read & Revise: the solved books and the master revision sheets.
